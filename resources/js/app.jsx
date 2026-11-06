@@ -7,7 +7,6 @@ import ThemeToggle from './components/ThemeToggle';
 import AppShell from './layouts/AppShell';
 import AssetDetail from './pages/AssetDetail';
 import AssetForm from './pages/AssetForm';
-import BatchAssetForm from './pages/BatchAssetForm';
 import ChangePassword from './pages/ChangePassword';
 import Dashboard from './pages/Dashboard';
 import Imports from './pages/Imports';
@@ -60,7 +59,8 @@ function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/inventory/new" element={<AssetForm mode="create" />} />
-            <Route path="/inventory/batch" element={<BatchAssetForm />} />
+            {/* Old Tambah Banyak Aset URL — the Tambah Aset form now takes a Jumlah Unit. */}
+            <Route path="/inventory/batch" element={<Navigate to="/inventory/new" replace />} />
             <Route path="/inventory/:assetId" element={<AssetDetail />} />
             <Route path="/inventory/:assetId/edit" element={<AssetForm mode="edit" />} />
             <Route path="/imports" element={<Imports />} />

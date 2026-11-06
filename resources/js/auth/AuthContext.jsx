@@ -91,8 +91,8 @@ export function AuthProvider({ children }) {
     const canViewReports = can('assets.report');
     const canManageRooms = can('rooms.manage'); // NOT operator — never granted it
     const canManageUsers = can('users.manage');
-    const canExportAssets = can('assets.export'); // not unit_admin (product decision)
-    const canPrintLabels = can('assets.printLabel'); // not unit_admin (product decision)
+    const canExportAssets = can('assets.export'); // unit_admin too — backend limits it to its own location
+    const canPrintLabels = can('assets.printLabel'); // unit_admin too — backend limits it to its own location
     // GET /api/imports is an unscoped every-batch list: assets.import (WHAT) + global scope (WHERE).
     const canViewImportHistory = can('assets.import') && isGlobalScope;
     // Generic alias list/CRUD (Master Data); the list is unscoped, so global scope too.

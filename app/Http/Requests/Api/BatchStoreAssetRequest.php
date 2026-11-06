@@ -12,10 +12,14 @@ namespace App\Http\Requests\Api;
  *
  * The number of records is `count`; every created asset still has `quantity = 1`
  * (one row = one physical unit — the batch is NOT `quantity = count`).
+ *
+ * `count` is capped at 99 — the same "Jumlah Unit" limit the unified Tambah
+ * Aset form shows, enforced here too so it holds for direct API calls (it was
+ * 1000 while the separate Tambah Banyak Aset page existed).
  */
 class BatchStoreAssetRequest extends StoreAssetRequest
 {
-    public const MAX_COUNT = 1000;
+    public const MAX_COUNT = 99;
 
     /**
      * @return array<string, mixed>

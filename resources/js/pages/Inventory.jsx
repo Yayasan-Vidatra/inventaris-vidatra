@@ -380,27 +380,19 @@ export default function Inventory() {
         </div>
         {(canWriteInventory || canExportAssets) && (
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+            {/* One entry point: the Tambah Aset form takes a Jumlah Unit (1–99). */}
             {canWriteInventory && (
-              <>
-                <Link
-                  to="/inventory/new"
-                  state={{ from: searchParams.toString() }}
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
-                >
-                  <span aria-hidden="true" className="text-base leading-none">+</span> Tambah Aset
-                </Link>
-                <Link
-                  to="/inventory/batch"
-                  state={{ from: searchParams.toString() }}
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-surface px-3.5 py-2 text-sm font-medium text-gray-700 hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
-                >
-                  <span aria-hidden="true" className="text-base leading-none">+</span> Tambah Banyak Aset
-                </Link>
-              </>
+              <Link
+                to="/inventory/new"
+                state={{ from: searchParams.toString() }}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+              >
+                <span aria-hidden="true" className="text-base leading-none">+</span> Tambah Aset
+              </Link>
             )}
-            {/* Export is its own ability (`assets.export`, R9.3): admin/
-                operator/super_admin yes, unit_admin no (product decision), so
-                it's gated separately from the create actions above. */}
+            {/* Export is its own ability (`assets.export`), gated separately
+                from the create action above. unit_admin holds it too; the
+                backend limits its export to its own location. */}
             {canExportAssets && (
               <ExportMenu
                 categories={md.categories}
@@ -442,7 +434,7 @@ export default function Inventory() {
             >
               Edit massal
             </button>
-            {/* Label printing: `assets.printLabel` (R9.3) — admin/operator/super_admin, not unit_admin */}
+            {/* Label printing: `assets.printLabel` — unit_admin included, backend limits it to its own location */}
             {canPrintLabels && (
               <PrintLabelMenu
                 onSelect={handlePrintLabels}

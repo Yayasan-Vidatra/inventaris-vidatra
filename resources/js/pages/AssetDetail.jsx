@@ -434,10 +434,9 @@ export default function AssetDetail() {
             >
               Hapus Aset
             </button>
-            {/* Label printing is its own ability (`assets.printLabel`, R9.3):
-                super_admin/admin/operator hold it, unit_admin deliberately
-                does not, so this button is gated separately here rather than
-                folded into canWriteInventory. */}
+            {/* Label printing is its own ability (`assets.printLabel`), so
+                this button is gated separately here rather than folded into
+                canWriteInventory. unit_admin holds it for its own location. */}
             {canPrintLabels && (
               <PrintLabelMenu
                 onSelect={doPrintLabel}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '../auth/AuthContext';
+import PrintLabelMenu from '../components/PrintLabelMenu';
 import { api, ApiError } from '../lib/api';
 import {
   CONDITION_CHOICES,
@@ -18,13 +19,22 @@ import {
   trimOrNull,
 } from '../lib/assetFields';
 import { ASSET_SOURCES, FUNDING_NOTE_HINT } from '../lib/assetSources';
+import { printBatchLabels } from '../lib/labels';
 import { useMasterData } from '../lib/useMasterData';
 
 /**
  * Create / Edit Asset form (Tahap 5.8.3) — one component, two modes.
  *
- *   create  →  POST /api/assets            →  /inventory/:newId
- *   edit    →  PUT  /api/assets/:assetId   →  /inventory/:assetId
+ *   create, 1 unit     →  POST /api/assets                  →  /inventory/:newId
+ *   create, 2–99 units →  POST /api/assets/batch {…, count} →  result view on this page
+ *   edit               →  PUT  /api/assets/:assetId         →  /inventory/:assetId
+ *
+ * Create mode has a "Jumlah Unit" (1–99, default 1) — the old separate Tambah
+ * Banyak Aset page (`/inventory/batch`) now redirects here. More than one unit
+ * creates that many SEPARATE asset rows (each `quantity = 1`, each with its own
+ * consecutive server-generated number) in one all-or-nothing transaction; the
+ * first submit only opens a confirmation step whose button stays disabled until
+ * an explicit consent checkbox is ticked. Edit mode has no unit count.
  *
  * The frontend NEVER computes `sequence_no` / `asset_code` — the backend
  * (`AssetNumberGenerator`) is authoritative. On edit, `asset_code`, `sequence_no`
@@ -54,6 +64,9 @@ const EMPTY_FORM = {
   mutation_note: '',
 };
 
+/** Jumlah Unit upper bound — same as the backend's BatchStoreAssetRequest::MAX_COUNT. */
+const MAX_UNITS = 99;
+
 /* ------------------------------------------------------------------ page */
 
 export default function AssetForm({ mode }) {
@@ -61,7 +74,7 @@ export default function AssetForm({ mode }) {
   const { assetId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { canWriteInventory, refreshUser } = useAuth();
+  const { canWriteInventory, canPrintLabels, refreshUser } = useAuth();
   const md = useMasterData();
   const { ensureRooms, ensureSubcategories } = md;
 
@@ -76,11 +89,28 @@ export default function AssetForm({ mode }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [generalError, setGeneralError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  // create mode only
+  const [unitCount, setUnitCount] = useState('1');
+  const [confirming, setConfirming] = useState(false); // batch confirmation step is open
+  // explicit consent checkbox inside the confirmation step — the confirm button
+  // stays disabled until it is ticked, so a fast double-click on "Simpan N Aset"
+  // (whose second click lands on the confirm button) cannot create the batch
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [batchResult, setBatchResult] = useState(null);
+  const [labelBusy, setLabelBusy] = useState(false);
+  const [labelError, setLabelError] = useState('');
 
   const dirtyRef = useRef(false);
   const submittingRef = useRef(false);
+  /** Every path that closes the confirmation step also withdraws the consent. */
+  const closeConfirm = () => {
+    setConfirming(false);
+    setAcknowledged(false);
+  };
   const markDirty = () => {
     dirtyRef.current = true;
+    // any change after the confirmation step opened makes its summary stale
+    closeConfirm();
   };
 
   /* ---- guard: browser refresh / close with unsaved changes ---- */
@@ -244,9 +274,29 @@ export default function AssetForm({ mode }) {
     setFieldErrors((e) => ({ ...e, category_code: undefined, subcategory_code: undefined }));
   };
 
+  const setUnits = (value) => {
+    markDirty();
+    setUnitCount(value);
+    setFieldErrors((e) => (e.count ? { ...e, count: undefined } : e));
+  };
+
+  const unitNum = Number(unitCount);
+  const unitValid = Number.isInteger(unitNum) && unitNum >= 1 && unitNum <= MAX_UNITS;
+  const isBatch = !isEdit && unitValid && unitNum > 1;
+  const locationLabel = locationOptions.find((o) => o.value === form.location_code)?.label ?? '';
+  const roomLabel = form.room_id
+    ? (roomOptions.find((o) => o.value === form.room_id)?.label ?? '')
+    : 'Belum dipetakan';
+
   /* ---- validate + submit ---- */
   const validate = () => {
     const e = {};
+    if (!isEdit) {
+      if (unitCount === '' || unitCount == null) e.count = 'Jumlah unit wajib diisi.';
+      else if (!Number.isInteger(unitNum)) e.count = 'Jumlah unit harus bilangan bulat.';
+      else if (unitNum < 1) e.count = 'Jumlah unit minimal 1.';
+      else if (unitNum > MAX_UNITS) e.count = `Jumlah unit maksimal ${MAX_UNITS}.`;
+    }
     if (!form.location_code) e.location_code = 'Lokasi wajib dipilih.';
     if (!form.category_code) e.category_code = 'Kategori wajib dipilih.';
     if (!form.subcategory_code) e.subcategory_code = 'Subkategori wajib dipilih.';
@@ -292,22 +342,74 @@ export default function AssetForm({ mode }) {
     return p;
   };
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault();
-    if (submitting) return;
+    // While the batch confirmation is open only its explicit button (which
+    // calls runSubmit directly) proceeds — an Enter in some field must not.
+    if (confirming) return;
+    runSubmit();
+  };
+
+  const runSubmit = async () => {
+    // The ref, not the `submitting` state, and checked before anything else: a
+    // second click or Enter that lands before React re-renders the disabled
+    // button must not start a second request (a second batch = more assets).
+    if (submittingRef.current) return;
 
     setGeneralError('');
     const clientErrors = validate();
     if (Object.keys(clientErrors).length > 0) {
       setFieldErrors(clientErrors);
+      closeConfirm();
       return;
     }
     setFieldErrors({});
-    setSubmitting(true);
+
+    // 2–99 units: the first submit only opens the confirmation step, with
+    // consent un-ticked.
+    if (isBatch && !confirming) {
+      setAcknowledged(false);
+      setConfirming(true);
+      return;
+    }
+    // Backstop for the disabled confirm button: no batch without the consent.
+    if (isBatch && !acknowledged) return;
+
     submittingRef.current = true;
+    setSubmitting(true);
+    // a batch failure is all-or-nothing on the backend — say so
+    const nothingCreated = isBatch ? ' Tidak ada aset yang dibuat.' : '';
 
     try {
       const payload = buildPayload();
+
+      if (isBatch) {
+        const res = await api.post('/api/assets/batch', { ...payload, count: unitNum });
+        dirtyRef.current = false;
+        setBatchResult({
+          count: res?.count ?? res?.data?.length ?? unitNum,
+          assets: (res?.data ?? []).map((a) => ({ id: a.id, asset_code: a.asset_code })),
+          summary: [
+            ['Lokasi', locationLabel],
+            ['Ruangan', roomLabel],
+            ['Kategori', categoryOptions.find((o) => o.value === form.category_code)?.label ?? ''],
+            ['Subkategori', assetName || form.subcategory_code],
+            ['Tahun', form.asset_year],
+          ],
+          // newest-first so the just-created batch shows at the top of the list
+          filterLink: `/inventory?${new URLSearchParams([
+            ['category_code[]', form.category_code],
+            ['subcategory_code[]', `${form.category_code}.${form.subcategory_code}`],
+            ['sort', 'created_at'],
+            ['direction', 'desc'],
+          ]).toString()}`,
+        });
+        closeConfirm();
+        setSubmitting(false);
+        // submittingRef stays true until "Tambah aset lain" resets the form
+        return;
+      }
+
       const res = isEdit
         ? await api.put(`/api/assets/${encodeURIComponent(assetId)}`, payload)
         : await api.post('/api/assets', payload);
@@ -321,13 +423,14 @@ export default function AssetForm({ mode }) {
     } catch (e) {
       submittingRef.current = false;
       setSubmitting(false);
+      closeConfirm();
       if (e instanceof ApiError) {
         if (e.status === 401) {
           refreshUser();
           return;
         }
         if (e.status === 403) {
-          setGeneralError('Anda tidak memiliki izin untuk menyimpan aset.');
+          setGeneralError(`Anda tidak memiliki izin untuk menyimpan aset.${nothingCreated}`);
           return;
         }
         if (e.status === 404) {
@@ -340,14 +443,41 @@ export default function AssetForm({ mode }) {
             mapped[key.split('.')[0]] = Array.isArray(msgs) ? msgs[0] : String(msgs);
           }
           setFieldErrors(mapped);
-          setGeneralError('Periksa kembali isian yang ditandai.');
+          setGeneralError(`Periksa kembali isian yang ditandai.${nothingCreated}`);
           return;
         }
-        setGeneralError(e.message || 'Gagal menyimpan aset. Coba lagi.');
+        setGeneralError(`${e.message || 'Gagal menyimpan aset. Coba lagi.'}${nothingCreated}`);
         return;
       }
-      setGeneralError('Terjadi kesalahan tak terduga. Coba lagi.');
+      setGeneralError(`Terjadi kesalahan tak terduga. Coba lagi.${nothingCreated}`);
     }
+  };
+
+  const handlePrintBatchLabels = async (size, mode) => {
+    if (!batchResult || labelBusy) return;
+    setLabelError('');
+    setLabelBusy(true);
+    try {
+      // exactly the assets this batch created — nothing else is sent
+      await printBatchLabels(batchResult.assets, size, mode);
+    } catch (e) {
+      setLabelError(e?.message || 'Gagal membuat label. Coba lagi.');
+    } finally {
+      setLabelBusy(false);
+    }
+  };
+
+  const resetForAnother = () => {
+    setForm(EMPTY_FORM);
+    setUnitCount('1');
+    setBatchResult(null);
+    closeConfirm();
+    setFieldErrors({});
+    setGeneralError('');
+    setLabelError('');
+    dirtyRef.current = false;
+    submittingRef.current = false;
+    setSubmitting(false);
   };
 
   /* ---- render gates ---- */
@@ -390,7 +520,110 @@ export default function AssetForm({ mode }) {
       />
     );
 
-  const submitLabel = isEdit ? 'Simpan Perubahan' : 'Simpan Aset';
+  /* ---- batch success view (2–99 units) ---- */
+  if (batchResult) {
+    const { assets } = batchResult;
+    const first = assets[0]?.asset_code;
+    const last = assets[assets.length - 1]?.asset_code;
+    return (
+      <div className="mx-auto max-w-2xl space-y-5">
+        <Link
+          to={listTo}
+          className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-gray-600 hover:text-gray-900"
+        >
+          <span aria-hidden="true">←</span> Kembali ke Inventaris
+        </Link>
+
+        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-5">
+          <h1 className="text-base font-semibold text-emerald-900">
+            {batchResult.count} aset berhasil dibuat
+          </h1>
+          <p className="mt-1 text-sm text-emerald-800">
+            Setiap unit menjadi aset terpisah dengan nomor aset sendiri.
+            {first && last && first !== last && (
+              <>
+                {' '}
+                Nomor: <span className="font-mono">{first}</span> s.d.{' '}
+                <span className="font-mono">{last}</span>.
+              </>
+            )}
+          </p>
+        </div>
+
+        <dl className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-surface">
+          {batchResult.summary.map(([k, v]) => (
+            <div key={k} className="grid grid-cols-1 gap-0.5 px-4 py-3 sm:grid-cols-3 sm:gap-4">
+              <dt className="text-sm text-gray-500">{k}</dt>
+              <dd className="text-sm text-gray-900 sm:col-span-2">{v || '—'}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {assets.length > 0 && (
+          <div className="rounded-xl border border-gray-200 bg-surface p-4">
+            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              Nomor aset yang dibuat ({assets.length})
+            </p>
+            {/* every code, never truncated — scrolls when long */}
+            <ol className="mt-2 grid max-h-72 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+              {assets.map((a, i) => (
+                <li
+                  key={a.id}
+                  className="flex items-baseline gap-2 rounded border border-gray-200 bg-gray-50 px-2 py-1 text-xs text-gray-700"
+                >
+                  <span className="w-6 shrink-0 text-right text-gray-400">{i + 1}.</span>
+                  <Link to={`/inventory/${a.id}`} className="font-mono break-all hover:underline">
+                    {a.asset_code}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        {labelError && (
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {labelError}
+          </div>
+        )}
+
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={resetForAnother}
+            className="rounded-lg border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:border-gray-400"
+          >
+            Tambah aset lain
+          </button>
+          {canPrintLabels && assets.length > 0 && (
+            <PrintLabelMenu
+              onSelect={handlePrintBatchLabels}
+              busy={labelBusy}
+              align="right"
+              showModeSelector
+              selectionCount={assets.length}
+              label="Cetak Label Batch Ini"
+              buttonClassName="w-full rounded-lg border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:border-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
+            />
+          )}
+          <Link
+            to={batchResult.filterLink}
+            className="rounded-lg bg-accent px-4 py-2 text-center text-sm font-medium text-accent-fg hover:bg-accent-hover"
+          >
+            Lihat di Inventaris
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const submitLabel = isEdit
+    ? 'Simpan Perubahan'
+    : isBatch
+      ? confirming
+        ? `Ya, Buat ${unitNum} Aset`
+        : `Simpan ${unitNum} Aset`
+      : 'Simpan Aset';
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 pb-4">
@@ -553,6 +786,32 @@ export default function AssetForm({ mode }) {
               <span className="ml-1 text-xs text-gray-400">(mengikuti subkategori)</span>
             </div>
           </FullWidth>
+
+          {!isEdit && (
+            <Field
+              label="Jumlah Unit"
+              htmlFor="count"
+              required
+              error={fieldErrors.count}
+              hint={
+                isBatch
+                  ? `${unitNum} aset terpisah, masing-masing dengan nomor aset sendiri, di lokasi dan ruangan yang sama.`
+                  : `1–${MAX_UNITS}. Lebih dari 1 membuat beberapa aset identik sekaligus.`
+              }
+            >
+              <TextInput
+                id="count"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_UNITS}
+                step={1}
+                value={unitCount}
+                onChange={setUnits}
+                error={fieldErrors.count}
+              />
+            </Field>
+          )}
         </Section>
 
         <Section title="Detail Aset" description="Atribut fisik aset. Semua opsional.">
@@ -575,7 +834,16 @@ export default function AssetForm({ mode }) {
               maxLength={MAX_LEN.detail_type}
             />
           </Field>
-          <Field label="Nomor Seri" htmlFor="serial_no" error={fieldErrors.serial_no}>
+          <Field
+            label="Nomor Seri"
+            htmlFor="serial_no"
+            error={fieldErrors.serial_no}
+            hint={
+              isBatch
+                ? `Nomor seri yang diisi akan diterapkan ke seluruh ${unitNum} aset. Kosongkan jika tiap unit punya nomor seri berbeda, lalu isi per aset setelah disimpan.`
+                : undefined
+            }
+          >
             <TextInput
               id="serial_no"
               value={form.serial_no}
@@ -603,7 +871,11 @@ export default function AssetForm({ mode }) {
               maxLength={MAX_LEN.capacity_note}
             />
           </Field>
-          <Field label="Jumlah" htmlFor="quantity" hint="Setiap aset dicatat sebagai 1 unit.">
+          <Field
+            label={isEdit ? 'Jumlah' : 'Jumlah per aset'}
+            htmlFor="quantity"
+            hint="Setiap aset dicatat sebagai 1 unit."
+          >
             <TextInput id="quantity" value="1 unit" onChange={() => {}} disabled readOnly />
           </Field>
         </Section>
@@ -736,19 +1008,96 @@ export default function AssetForm({ mode }) {
           </Section>
         )}
 
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Link
-            to={cancelTo}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
+        {isBatch && (
+          <div
+            role={confirming ? 'alert' : undefined}
+            className={
+              confirming
+                ? 'rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900'
+                : 'rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700'
+            }
           >
-            Batal
-          </Link>
+            <p className="font-semibold">
+              {confirming ? 'Konfirmasi pembuatan aset' : 'Ringkasan'}: {unitNum} aset
+              {assetName ? ` ${assetName}` : ''}
+            </p>
+            <ul className="mt-1.5 space-y-0.5">
+              <li>Lokasi: {locationLabel || '—'}</li>
+              <li>Ruangan: {form.location_code ? roomLabel || '—' : '—'}</li>
+            </ul>
+            <p className="mt-2">
+              Setiap unit dibuat sebagai aset terpisah dan mendapat nomor aset sendiri
+              (berurutan, dibuat otomatis oleh sistem). Nomor yang sudah dipakai tidak dapat
+              digunakan kembali, walaupun asetnya dihapus.
+            </p>
+            {trimOrNull(form.serial_no) && (
+              <p className="mt-1">
+                Nomor seri <span className="font-mono">{form.serial_no.trim()}</span> akan sama
+                untuk ke-{unitNum} aset.
+              </p>
+            )}
+            {confirming && (
+              <>
+                <p className="mt-2 font-medium">
+                  Periksa kembali isian di atas, centang persetujuan, lalu tekan “Ya, Buat{' '}
+                  {unitNum} Aset”.
+                </p>
+                {/* Its own state setter, NOT markDirty() — ticking it must not
+                    close the confirmation it belongs to. */}
+                <label
+                  htmlFor="batch_ack"
+                  className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg border border-amber-300 bg-surface px-3 py-2.5 text-gray-900"
+                >
+                  <input
+                    id="batch_ack"
+                    type="checkbox"
+                    checked={acknowledged}
+                    onChange={(e) => setAcknowledged(e.target.checked)}
+                    disabled={submitting}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+                  />
+                  <span>
+                    Saya memahami bahwa sistem akan membuat {unitNum} aset individual dengan nomor
+                    aset masing-masing, dan nomor yang sudah digunakan tidak dapat digunakan
+                    kembali.
+                  </span>
+                </label>
+              </>
+            )}
+          </div>
+        )}
+
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          {confirming ? (
+            <button
+              type="button"
+              onClick={closeConfirm}
+              disabled={submitting}
+              className="rounded-lg border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Ubah Isian
+            </button>
+          ) : (
+            <Link
+              to={cancelTo}
+              className="rounded-lg border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
+            >
+              Batal
+            </Link>
+          )}
+          {/* Confirm is type="button" + onClick, never a form submit, so only
+              this explicit click creates the batch (see handleSubmit), and it
+              stays disabled until the consent checkbox is ticked — the second
+              click of a double-click on "Simpan N Aset" lands on a disabled
+              button. */}
           <button
-            type="submit"
-            disabled={submitting}
+            key={confirming ? 'confirm' : 'submit'}
+            type={confirming ? 'button' : 'submit'}
+            onClick={confirming ? runSubmit : undefined}
+            disabled={submitting || (confirming && !acknowledged)}
             className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {submitting ? 'Menyimpan…' : submitLabel}
+            {submitting ? (isBatch ? `Membuat ${unitNum} aset…` : 'Menyimpan…') : submitLabel}
           </button>
         </div>
       </form>

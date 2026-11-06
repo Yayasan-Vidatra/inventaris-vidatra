@@ -432,13 +432,16 @@ class Stage69ReadScopeTest extends TestCase
         $this->getJson('/api/reports/inventory')->assertStatus(403);
     }
 
-    /** unit_admin must be forbidden from export — R4 deliberately leaves export ungated for unit_admin. */
-    public function test_unit_admin_still_forbidden_from_export(): void
+    /**
+     * Export was later granted to unit_admin, own location only (row-level
+     * scope is asserted in UnitAdminExportLabelScopeTest).
+     */
+    public function test_unit_admin_may_export(): void
     {
         $this->seedUnitLocations();
         Sanctum::actingAs($this->unitAdmin('02'));
 
-        $this->getJson('/api/assets/export')->assertStatus(403);
+        $this->get('/api/assets/export')->assertOk();
     }
 
     /* ================================================================== G. rooms */

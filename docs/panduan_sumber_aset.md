@@ -52,9 +52,16 @@ perubahan lama yang menyebut "Sumber Dana" kini tampil dengan label "Keterangan 
 
 ## 3. Mengisi Sumber di formulir
 
-- **Tambah Aset** dan **Tambah Banyak Aset**: pilih Sumber secara eksplisit. Tidak
-  ada pilihan yang terpilih otomatis. Pada Tambah Banyak Aset, Sumber yang dipilih
-  berlaku untuk semua aset yang dibuat.
+- **Tambah Aset**: pilih Sumber secara eksplisit. Tidak ada pilihan yang terpilih
+  otomatis. Satu formulir ini dipakai untuk menambah satu atau beberapa unit aset
+  sekaligus melalui isian **Jumlah Unit** (1–99):
+  - **Jumlah 1**: aset disimpan seperti biasa dan Anda diarahkan ke halaman detailnya.
+  - **Jumlah 2–99**: sistem membuat sejumlah itu aset individual, masing-masing
+    dengan nomor aset sendiri. Semua aset memakai lokasi, ruangan, Sumber, dan isian
+    lain yang sama, termasuk Nomor Seri bila diisi. Sebelum disimpan, Anda harus
+    mencentang persetujuan pada panel konfirmasi.
+  - Nomor aset yang sudah digunakan tidak dapat digunakan kembali, walaupun asetnya
+    kemudian dihapus.
 - **Edit Aset**: Sumber saat ini ditampilkan. Sumber hanya berubah jika Anda memilih
   nilai lain. Sumber tidak bisa dikosongkan; gunakan "Belum diberi keterangan".
 - **Edit Massal** (pilih beberapa aset di Inventaris → Edit): centang **Sumber**, lalu

@@ -25,8 +25,10 @@ use Illuminate\Database\Eloquent\Builder;
  * and `ReportController::index()` (via `ReportService`, which only ever sees
  * the `Builder` this method already returns) all inherit the same
  * {@see LocationScope}-enforced scope automatically, with no duplicated
- * WHERE clause anywhere. `export` is `can:assets.export`-gated (R9.3)
- * (unit_admin does not hold it — unaffected by this scope in practice), and
+ * WHERE clause anywhere. `export` is `can:assets.export`-gated (R9.3); unit_admin
+ * holds that ability too, and this LocationScope WHERE is what limits its export
+ * to its own location (an explicit `location_code[]` filter can only narrow it,
+ * never widen it — see LocationScope::resolveFilterCodes()). Likewise
  * `reports/inventory` is deliberately regated to `can:assets.report` (see
  * routes/api.php) specifically so unit_admin CAN reach it, scoped, per R4.
  */
