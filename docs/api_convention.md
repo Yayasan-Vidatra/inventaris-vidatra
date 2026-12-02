@@ -677,8 +677,10 @@ User-facing guide: `docs/panduan_sumber_aset.md`.
 
 ### 17.1 Field
 
-- `assets.asset_source` — `ENUM('bosda','bosp','bostk','yayasan','lainnya','belum_diberi_keterangan')`
+- `assets.asset_source` — `ENUM('bosda','bosp','bostk','yayasan','lainnya','belum_diberi_keterangan','pt_badak_ngl')`
   `NOT NULL DEFAULT 'belum_diberi_keterangan'`, index `ix_assets_asset_source`.
+  `pt_badak_ngl` ("PT Badak NGL") was appended as the seventh value (§17.5); the
+  original six keep their position and ENUM sort order.
   PHP: `App\Enums\AssetSource` (stored slug = source of truth; `label()` for display).
 - `belum_diberi_keterangan` is a legitimate category ("source not known yet"),
   never an error and never a synonym of `yayasan`. Nothing new defaults to `yayasan`;
@@ -713,14 +715,14 @@ revertable unchanged.
   columns A–T unchanged. Known limitation (by decision): the import template has no
   column V and the importer never reads V, so re-importing an export does not carry
   `funding_source`; it is maintained via Edit Aset.
-- `GET /api/dashboard` and `GET /api/reports/inventory` gain `by_source`: all six
-  categories in enum order, zero-count included,
+- `GET /api/dashboard` and `GET /api/reports/inventory` gain `by_source`: every
+  category (seven) in enum order, zero-count included,
   `[{ value, label, asset_count }]`; sums to `summary.total_assets` (non-deleted,
   written-off included, same scope/filters).
 
 ### 17.4 Import
 
-- Template DATA sheet: column **U = SUMBER** (dropdown); REFERENSI lists the six values.
+- Template DATA sheet: column **U = SUMBER** (dropdown); REFERENSI lists every value.
 - `SheetScanner::$hasSourceColumn` is true when the header row has "SUMBER" in U;
   historical workbooks (no header there) keep importing unchanged (no message,
   `parsed.asset_source_status = column_absent`, source = `belum_diberi_keterangan`).
@@ -762,6 +764,28 @@ included — to `yayasan`** with a query-builder UPDATE; not inferred from
 `2026_10_15_100001_add_asset_source_override_to_import_rows_table`. `down()` drops only
 those columns; **rollback discards every source chosen after deployment** — never roll
 back without a backup and explicit approval.
+
+`2026_11_06_100000_add_pt_badak_ngl_to_asset_source` appends `pt_badak_ngl` to
+`assets.asset_source` and `import_rows.asset_source_override` with a raw `MODIFY` that
+restates each column exactly (charset `utf8mb4`, collation `utf8mb4_unicode_ci`,
+NOT NULL DEFAULT `belum_diberi_keterangan` / NULL); no row is rewritten.
+
+- Schema guard, before any DDL in both directions: each column must be exactly in
+  the OLD (six values) or NEW (seven values) state — `COLUMN_TYPE`, `IS_NULLABLE`,
+  `COLUMN_DEFAULT` (normalised per engine: MariaDB quotes literal defaults and
+  reports DEFAULT NULL as `NULL`), `CHARACTER_SET_NAME`, `COLLATION_NAME`.
+  Anything else throws and changes nothing.
+- The two ALTERs are **not atomic**. `up()` only alters columns still OLD and
+  `down()` only columns still NEW, so re-running the same command completes a
+  partially applied migration.
+- `down()` **refuses (throws, before any DDL)** while `pt_badak_ngl` is used by any
+  asset (trashed included), by any `asset_source_override` (promoted or not — the
+  value is stored in the ENUM column itself), or as the parsed SUMBER value of a
+  row that `AssetPromoter::promoteBatch()` can still promote (batch status
+  `validated`/`partially_imported`/`imported`, `promoted_asset_id IS NULL`,
+  `validation_status` `valid`/`warning`). Archived `raw_payload` of promoted or
+  otherwise unpromotable rows does not block. Nothing is remapped, and no import
+  data is modified.
 
 ---
 
@@ -915,3 +939,195 @@ search or mutation endpoint under `/api/public` (other methods answer `405`).
 
 Migration: `2026_11_05_100000_create_asset_public_tokens_table` (new table only, no backfill);
 `down()` refuses while tokens exist (they may already be printed on labels).
+
+---
+
+## 21. Metode Penomoran — `numbering_method` / `manual_code`
+
+An asset's **number** (`asset_code`) is produced by one of two methods. The method is
+independent of the asset's source (§17): every source — PT Badak NGL included — may use
+either one.
+
+| `numbering_method` | Label | `asset_code` | `sequence_no` | `manual_code` |
+|---|---|---|---|---|
+| `automatic` (default) | Otomatis (Yayasan) | `loc.cat.sub.seq.year`, generated | allocated by the generator | `null` |
+| `manual` | Manual | the user's number, verbatim | `null` | the user's number |
+
+`asset_code` stays the single identity used everywhere — search, sort, detail, history
+snapshots, export, labels. QR codes keep encoding the asset's public token (§20), never the
+number.
+
+### 21.1 Schema
+
+Migration `2026_11_07_100000_add_numbering_method_to_assets_table`:
+
+- `numbering_method ENUM('automatic','manual') NOT NULL DEFAULT 'automatic'` — every
+  existing row (soft-deleted included) becomes `automatic` through the default; no row is
+  rewritten.
+- `manual_code VARCHAR(40) NULL`, same charset/collation as the number columns.
+- `sequence_no` becomes nullable (`chk_assets_sequence_no_not_empty` now allows NULL).
+- `asset_code` is still a STORED generated column:
+  `CASE WHEN numbering_method = 'manual' THEN manual_code ELSE <original Yayasan expression> END`.
+  It is dropped and re-added (MySQL cannot modify the base columns of a generated column).
+- `uq_assets_asset_code` is re-created: every number is unique across ALL assets,
+  automatic and manual, soft-deleted included. The collation is case-insensitive (the
+  migration refuses otherwise), so `ABC-1` and `abc-1` collide. It is also
+  **accent-insensitive** (`utf8mb4_unicode_ci`; equally `utf8mb4_0900_ai_ci`): `É-1`
+  equals `E-1`, full-width digits equal ASCII digits, and trailing spaces are ignored
+  (PAD SPACE). The unique rule, the generator's candidate check and the index all compare
+  this way. Changing that (e.g. to an accent-sensitive collation) is a separate decision —
+  it would change which existing numbers count as duplicates.
+- `chk_assets_numbering_consistent`: automatic ⇔ `sequence_no` set and `manual_code` NULL;
+  manual ⇔ `manual_code` set (non-empty) and `sequence_no` NULL.
+- `up()` reads every `(id → asset_code, sequence_no)` pair before the first DDL and compares
+  each one afterwards (exact, not a checksum); any difference throws.
+- `down()` **refuses** (before any DDL) while any asset — trashed included — is manual.
+  Manual numbers are never dropped or converted automatically.
+- DDL is not transactional (MySQL/MariaDB commit each ALTER implicitly): a failure part-way
+  can leave the table without `asset_code`/`uq_assets_asset_code` and the migration
+  unrecorded. Production runs it only per **`docs/runbook_penomoran_manual.md`** — verified
+  backup, maintenance mode, schema validation, and the recovery procedure for a half-applied
+  migration. MariaDB 10.11 compatibility is **not yet verified** (only MySQL 8.4 locally).
+
+### 21.2 `POST /api/assets`
+
+| Field | Rule |
+|---|---|
+| `numbering_method` | optional, `automatic` \| `manual`; default `automatic` |
+| `manual_code` | `manual`: required, trimmed, max 40, valid UTF-8 without forbidden characters, unique against every `asset_code` (trashed included; case- and accent-insensitive, §21.1). `automatic`: prohibited |
+
+`manual_code` details (the form applies the identical rules — `resources/js/lib/numberingMethods.js`):
+
+- **Trim**: `Str::trim()` — Unicode whitespace plus Laravel's invisible characters at either
+  end (the same set as the TrimStrings middleware). All-blank → "wajib diisi".
+- **Length**: Unicode code points (`mb_strlen`), so an emoji or an accented letter counts 1.
+  The form shows a live `n/40` counter and never truncates a pasted value.
+- **Forbidden anywhere** (`StoreAssetRequest::MANUAL_CODE_FORBIDDEN_PATTERN`,
+  `/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u`): control characters (C0, DEL, C1), format characters
+  (bidi controls U+202A–202E / U+2066–2069, LRM/RLM, zero-width space/joiners
+  U+200B–200D, word joiner U+2060, BOM, soft hyphen), line separator U+2028 and paragraph
+  separator U+2029. Malformed UTF-8 is rejected the same way.
+- **Printable on the label** (audit F-06): every character must have a real glyph in the
+  label font file dompdf uses (`vendor/dompdf/dompdf/lib/fonts/DejaVuSansMono-Bold.ttf`,
+  read from its `cmap`/`loca` tables). The list is generated into
+  `resources/data/label-font-glyphs.json` by `App\Support\LabelFontGlyphs`; the API and
+  the form both read that one file. Allowed: code points with an outlined glyph, plus
+  U+0020 SPACE. Excluded even if the font has them: other (blank) spaces such as U+00A0 /
+  U+2000–200A / U+3000 and U+FFFC, combining marks (a label prints one code point per
+  cell), private-use / unassigned code points, and strong right-to-left letters (Arabic —
+  dompdf does no bidi reordering). Result: 2 874 code points in 219 ranges — Basic Latin,
+  Latin-1, Latin Extended-A/B, Latin Extended Additional (Vietnamese), Greek, most
+  Cyrillic, punctuation, currency, box drawing and other symbols; NOT CJK, Hangul, Kana,
+  Hebrew, Thai letters or emoji. The 422 names the characters:
+  `Karakter berikut tidak didukung untuk pencetakan label (font label tidak memiliki hurufnya): "字" (U+5B57) …`.
+  After a dompdf upgrade, `php artisan inventory:label-font-glyphs` checks the list against
+  the font dompdf resolves (`--write` regenerates it).
+- **Order of checks** (first message wins, identical in the form): required → forbidden
+  characters → characters not printable on the label → length.
+
+- `automatic`: unchanged flow (subcategory lock → generator → retry).
+- `manual`: exactly one asset, `quantity = 1`. No generator, no `lockScope()`, no retry.
+  A taken number → **422** on `manual_code` (also when two requests race: the unique index
+  decides and the service converts the violation to the same 422 — never a 500).
+
+### 21.3 `POST /api/assets/batch`
+
+Automatic only. `numbering_method` other than `automatic` → **422** (`numbering_method`);
+`manual_code` → **422** (prohibited). Automatic batch behaviour is unchanged.
+
+### 21.4 `PUT|PATCH /api/assets/{asset}`
+
+- `numbering_method` is prohibited (**422**) — the method never changes.
+- Manual asset: `manual_code` may be sent to correct the number (same rules as create;
+  uniqueness ignores the asset itself but counts every other asset, trashed included).
+  The change is recorded like any other edit (`EDIT`, or `MOVE_ROOM` when the same request
+  also moved the asset) with before/after snapshots.
+- Automatic asset: `manual_code` prohibited. Old behaviour kept — a classification change
+  changes the generated `asset_code`. If the new code is already taken → **422** on each
+  number-defining field the request actually changed (`location_code`, `category_code`,
+  `subcategory_code`, `asset_year`); `subcategory_code` only as a fallback.
+- Event type when a manual-number correction and a move happen in one request: `MOVE_ROOM`
+  (deliberately kept; both changes are in the snapshots and a revert restores both).
+
+### 21.5 Generator and conflicts
+
+`AssetNumberGenerator::next($loc, $cat, $sub, $year)`:
+
+- MAX scope unchanged: location + category + subcategory, **without** the year. Manual
+  rows (`sequence_no` NULL) never take part.
+- Each candidate's full `asset_code` is checked with an exact match against every row
+  (manual and trashed included); a taken candidate is skipped to the next one. No pattern
+  matching. Safety cap: exactly 1000 candidates checked per call.
+- The candidate check is a **plain (non-locking) read**: a locking read of a code that does
+  not exist takes a gap lock on `uq_assets_asset_code`, which two creates in different
+  subcategories (or a 99-unit batch) could deadlock on. It sees every committed row and
+  the transaction's own inserts; a code inserted concurrently but not yet committed is
+  caught by `uq_assets_asset_code` (the final authority) and the 1062/1213/1205 retry
+  re-runs the whole transaction. The MAX read and the subcategory lock still use
+  `FOR UPDATE`.
+
+| Situation | Response |
+|---|---|
+| Generator skip cap reached, or a duplicate/deadlock race outlives the 4 retries | **409** |
+| Edit produces a taken number | **422** |
+| Revert would restore a number that another asset now holds | **409** |
+
+### 21.6 Import
+
+Imports stay automatic (the template format is unchanged). A row whose composed number is
+already a **manual** asset's number gets the error `code_taken_by_manual` at staging (no
+asset id is disclosed — the manual asset may belong to another unit) and is re-checked at
+promotion (`asset number is already used by a manually numbered asset`).
+
+- **Duplicates are counted one way** (`RowValidator::DUPLICATE_CODES` =
+  `duplicate_in_batch`, `duplicate_existing_asset`, `code_taken_by_manual`): the preview
+  filter `status=duplicate`, `is_duplicate`, and the report's `duplicates` —
+  `existing[]` also lists `code_taken_by_manual` rows (`reason`, `existing_asset_id`
+  null), and `duplicates.rows` is the distinct row count the filter shows.
+- **Re-importing an export**: a manual asset's row (E empty, X = `Manual`) gets the error
+  `manual_numbered_row` instead of a generic `missing_sequence`. W/X are read only when
+  the header row labels X `METODE PENOMORAN`, and only for this message.
+- **Promotion race**: if an asset takes the row's identity or number between the re-check
+  and the INSERT, the unique-index violation is reported as
+  `asset number is already used by a manually numbered asset`,
+  `identity was registered by another asset during promotion` or
+  `asset number was taken by another asset during promotion` — never the raw SQL, never an
+  asset id. The row stays unpromoted (batch `partially_imported`/`validated` as usual).
+
+### 21.7 Export and labels
+
+- Export appends **W `NOMOR ASET`** (the full `asset_code`) and **X `METODE PENOMORAN`**
+  (label). For a manual asset column E (sequence) is empty. The importer reads only A..V,
+  so W/X never feed an import.
+- Labels: an automatic number renders exactly as before (Courier, same geometry). A manual
+  number (up to 40 characters) is printed character by character as typed (dots kept) in
+  **DejaVu Sans Mono Bold** (bundled with dompdf; validation only admits characters this
+  font can print, §21.2) and may wrap onto up to 4 rows of cells inside the same code box — never
+  truncated, never overlapping. All rows share one left edge (dividers line up), each row
+  has a line on both outer edges (a space at a row edge stays visible), and the font's
+  full ascender–descender height fits the row. Label dimensions and the default size
+  (`small`) never change — no change before a real print test.
+- **Long manual numbers — print at medium or large** (audit F-07). Computed code font
+  (pt; geometry estimate, not yet confirmed by a print):
+
+  | Manual number length | small 55×15 | medium 70×20 | large 90×25 |
+  |---|---|---|---|
+  | ≤ 15 | ≥ 7.8 | 9.4 | 11.0 |
+  | 19 | 6.2 | 8.2 | 11.0 |
+  | 20–29 | 5.9 → 4.0 | 7.8 → 5.4 | 10.4 → 7.2 |
+  | 30–33 | 4.1 (2 rows) | 5.2 → 4.7 | 7.1 (2 rows) |
+  | 34–40 | 4.1 (2 rows) | 4.7 (2 rows) | 7.1 (2 rows) |
+  | *automatic label (19 cells), for reference* | *6.2* | *8.2* | *11.0* |
+
+  Recommendation: up to 19 characters any size prints at least as large as an automatic
+  label on the same size; 20–29 characters → medium or large; 30–40 characters → **large**
+  (medium only gains ≈ 0.6 pt over small). The label menu still defaults to small; the
+  user picks the size when printing.
+- List and export with `sort=sequence_no`: manual assets (no sequence) come **last** in
+  both directions, ordered by id.
+
+### 21.8 Resource
+
+`AssetResource` (and `TrashedAssetResource`) add `numbering_method` and `manual_code`.
+Mutation snapshots add the same two keys; older snapshots simply lack them.
+`numbering_method` is never written back by a revert, but `manual_code` is.

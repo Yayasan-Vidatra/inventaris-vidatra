@@ -9,12 +9,12 @@ use App\Models\Asset;
 use App\Models\Location;
 use App\Models\MutationLog;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\InteractsWithAssetFixtures;
+use Tests\Concerns\UsesMigratedTestDatabase;
 use Tests\Feature\Database\Stage2AssetSourceMigrationTest;
 use Tests\TestCase;
 
@@ -28,7 +28,7 @@ use Tests\TestCase;
 class Stage2AssetSourceTest extends TestCase
 {
     use InteractsWithAssetFixtures;
-    use RefreshDatabase;
+    use UsesMigratedTestDatabase;
 
     /** @return array<string, array{string}> */
     public static function sourceProvider(): array
@@ -298,7 +298,7 @@ class Stage2AssetSourceTest extends TestCase
         $this->assertSame(0, $this->bucket($filtered['by_source'], 'bosda'));
     }
 
-    public function test_dashboard_lists_all_six_sources_and_sums_to_total(): void
+    public function test_dashboard_lists_every_source_and_sums_to_total(): void
     {
         $this->existingAsset('001', overrides: ['asset_source' => 'bostk']);
         $this->existingAsset('002', overrides: ['is_written_off' => true, 'written_off_on' => '2024-01-01']); // belum…
@@ -308,7 +308,10 @@ class Stage2AssetSourceTest extends TestCase
         $data = $this->getJson('/api/dashboard')->assertOk()->json('data');
 
         $this->assertSame(AssetSource::values(), array_column($data['by_source'], 'value'));
+        $this->assertCount(7, $data['by_source']);
         $this->assertSame('Belum diberi keterangan', $data['by_source'][5]['label']);
+        $this->assertSame('PT Badak NGL', $data['by_source'][6]['label']);
+        $this->assertSame(0, $this->bucket($data['by_source'], 'pt_badak_ngl'));
         $this->assertSame($data['summary']['total_assets'], array_sum(array_column($data['by_source'], 'asset_count')));
         $this->assertSame(1, $this->bucket($data['by_source'], 'bostk'));
         $this->assertSame(1, $this->bucket($data['by_source'], 'belum_diberi_keterangan'));

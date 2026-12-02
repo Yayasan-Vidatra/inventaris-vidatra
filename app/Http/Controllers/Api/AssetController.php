@@ -58,7 +58,8 @@ class AssetController extends ApiController
         // endpoint can reuse the exact same query instead of a second one.
         $query = $this->assetsMatchingFilters($request);
 
-        $query->orderBy($request->sortColumn(), $request->sortDirection())->orderBy('id');
+        // requested order + id tie-breaker; sort=sequence_no puts manual assets last (F-21)
+        $request->applySort($query);
 
         $assets = $query->paginate($request->perPage())->withQueryString();
 

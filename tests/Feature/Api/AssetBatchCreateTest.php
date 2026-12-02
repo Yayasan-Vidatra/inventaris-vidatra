@@ -94,15 +94,32 @@ class AssetBatchCreateTest extends TestCase
         $this->assertDatabaseCount('assets', 20);
     }
 
-    public function test_count_of_one_thousand_is_accepted(): void
+    public function test_count_of_two_creates_two_individual_records(): void
     {
         Sanctum::actingAs($this->operator());
 
-        $this->postJson('/api/assets/batch', $this->payload(['count' => 1000]))
+        $response = $this->postJson('/api/assets/batch', $this->payload(['count' => 2]))
             ->assertStatus(201)
-            ->assertJsonPath('count', 1000);
+            ->assertJsonCount(2, 'data');
 
-        $this->assertDatabaseCount('assets', 1000);
+        $this->assertDatabaseCount('assets', 2);
+        $ids = collect($response->json('data'))->pluck('id');
+        $this->assertCount(2, $ids->unique());
+        $this->assertCount(2, collect($response->json('data'))->pluck('asset_code')->unique());
+    }
+
+    /** The unified Tambah Aset form's Jumlah Unit maximum (MAX_COUNT = 99). */
+    public function test_count_of_ninety_nine_is_accepted(): void
+    {
+        Sanctum::actingAs($this->operator());
+
+        $response = $this->postJson('/api/assets/batch', $this->payload(['count' => 99]))
+            ->assertStatus(201)
+            ->assertJsonPath('count', 99);
+
+        $this->assertDatabaseCount('assets', 99);
+        $this->assertSame('001', $response->json('data.0.sequence_no'));
+        $this->assertSame('099', $response->json('data.98.sequence_no'));
     }
 
     /**
@@ -114,7 +131,8 @@ class AssetBatchCreateTest extends TestCase
             'zero' => [0],
             'negative' => [-5],
             'decimal' => [1.5],
-            'over max' => [1001],
+            'over max (100)' => [100],
+            'old max (1000)' => [1000],
             'string' => ['abc'],
             'null' => [null],
         ];
@@ -295,13 +313,13 @@ class AssetBatchCreateTest extends TestCase
             {
                 private int $calls = 0;
 
-                public function next(string $locationCode, string $categoryCode, string $subcategoryCode): string
+                public function next(string $locationCode, string $categoryCode, string $subcategoryCode, int $assetYear): string
                 {
                     if (++$this->calls >= 3) {
                         throw new RuntimeException('boom on asset #3');
                     }
 
-                    return parent::next($locationCode, $categoryCode, $subcategoryCode);
+                    return parent::next($locationCode, $categoryCode, $subcategoryCode, $assetYear);
                 }
             };
         });
@@ -309,6 +327,58 @@ class AssetBatchCreateTest extends TestCase
         $this->postJson('/api/assets/batch', $this->payload(['count' => 10]))->assertStatus(500);
 
         $this->assertDatabaseCount('assets', 0);
+        $this->assertDatabaseCount('mutation_logs', 0);
+    }
+
+    public function test_a_rolled_back_batch_leaves_no_number_gap_for_the_next_batch(): void
+    {
+        Sanctum::actingAs($this->operator());
+        $this->existingAsset('004');
+
+        // fails on the 3rd unit, after two numbers were allocated inside the transaction
+        $this->app->bind(AssetNumberGenerator::class, fn () => new class extends AssetNumberGenerator
+        {
+            private int $calls = 0;
+
+            public function next(string $locationCode, string $categoryCode, string $subcategoryCode, int $assetYear): string
+            {
+                if (++$this->calls >= 3) {
+                    throw new RuntimeException('boom on asset #3');
+                }
+
+                return parent::next($locationCode, $categoryCode, $subcategoryCode, $assetYear);
+            }
+        });
+        $this->postJson('/api/assets/batch', $this->payload(['count' => 5]))->assertStatus(500);
+        $this->assertDatabaseCount('assets', 1);
+
+        $this->app->bind(AssetNumberGenerator::class, fn () => new AssetNumberGenerator);
+        $response = $this->postJson('/api/assets/batch', $this->payload(['count' => 2]))->assertStatus(201);
+        $this->assertSame(['005', '006'], collect($response->json('data'))->pluck('sequence_no')->all());
+    }
+
+    public function test_every_asset_in_a_batch_shares_the_same_location_and_room(): void
+    {
+        Sanctum::actingAs($this->operator());
+        $room = $this->room('ZL');
+
+        $response = $this->postJson('/api/assets/batch', $this->payload(['count' => 5, 'room_id' => $room->id]))
+            ->assertStatus(201);
+
+        $assets = Asset::query()->whereIn('id', collect($response->json('data'))->pluck('id'))->get();
+        $this->assertCount(5, $assets);
+        $this->assertSame(['ZL'], $assets->pluck('location_code')->unique()->values()->all());
+        $this->assertSame([$room->id], $assets->pluck('room_id')->unique()->values()->all());
+        $this->assertSame([1], $assets->pluck('quantity')->unique()->values()->all());
+    }
+
+    public function test_a_batch_without_a_room_leaves_every_asset_unmapped(): void
+    {
+        Sanctum::actingAs($this->operator());
+
+        $this->postJson('/api/assets/batch', $this->payload(['count' => 3, 'room_id' => null]))->assertStatus(201);
+
+        $this->assertSame(3, Asset::query()->whereNull('room_id')->count());
     }
 
     /* ------------------------------------------------------------- field validation */

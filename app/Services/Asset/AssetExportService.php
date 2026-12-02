@@ -2,6 +2,7 @@
 
 namespace App\Services\Asset;
 
+use App\Enums\NumberingMethod;
 use App\Http\Controllers\Api\AssetExportController;
 use App\Import\Parsing\CategoryColumnMap;
 use App\Import\Parsing\RowParser;
@@ -60,8 +61,8 @@ final class AssetExportService
 
     private const FIRST_DATA_ROW = 8;
 
-    /** Tahap 2 — every sheet now ends at V (U = SUMBER, V = KETERANGAN SUMBER). */
-    private const LAST_COL = AssetSheetColumns::SOURCE_NOTE_COL;
+    /** Every sheet ends at X (U = SUMBER, V = KETERANGAN SUMBER, W = NOMOR ASET, X = METODE PENOMORAN). */
+    private const LAST_COL = AssetSheetColumns::NUMBERING_METHOD_COL;
 
     /**
      * @param  Collection<int, Asset>  $assets  already filtered/authorized/ordered by the caller
@@ -215,6 +216,9 @@ final class AssetExportService
         $sheet->setCellValue(AssetSheetColumns::SOURCE_COL.self::HEADER_ROW, AssetSheetColumns::SOURCE_HEADER);
         $sheet->setCellValue(AssetSheetColumns::SOURCE_COL.self::SUBHEADER_ROW, AssetSheetColumns::SOURCE_SUBHEADER);
         $sheet->setCellValue(AssetSheetColumns::SOURCE_NOTE_COL.self::HEADER_ROW, AssetSheetColumns::SOURCE_NOTE_HEADER);
+        // metode penomoran — after V, export only
+        $sheet->setCellValue(AssetSheetColumns::ASSET_CODE_COL.self::HEADER_ROW, AssetSheetColumns::ASSET_CODE_HEADER);
+        $sheet->setCellValue(AssetSheetColumns::NUMBERING_METHOD_COL.self::HEADER_ROW, AssetSheetColumns::NUMBERING_METHOD_HEADER);
 
         $range = 'A'.self::HEADER_ROW.':'.self::LAST_COL.self::SUBHEADER_ROW;
         $sheet->getStyle($range)->getFont()->setBold(true);
@@ -241,7 +245,8 @@ final class AssetExportService
             $sheet->setCellValueExplicit("B{$row}", $asset->location_code, DataType::TYPE_STRING);
             $sheet->setCellValueExplicit("C{$row}", $asset->category_code, DataType::TYPE_STRING);
             $sheet->setCellValueExplicit("D{$row}", $asset->subcategory_code, DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit("E{$row}", $asset->sequence_no, DataType::TYPE_STRING);
+            // a manual asset has no sequence (its whole number is in W)
+            $sheet->setCellValueExplicit("E{$row}", (string) ($asset->sequence_no ?? ''), DataType::TYPE_STRING);
             $sheet->getStyle("B{$row}:E{$row}")->getNumberFormat()->setFormatCode('@');
 
             $sheet->setCellValueExplicit("F{$row}", $asset->asset_year, DataType::TYPE_NUMERIC);
@@ -265,6 +270,13 @@ final class AssetExportService
             // labels), KETERANGAN SUMBER verbatim. Both literal strings.
             $sheet->setCellValueExplicit(AssetSheetColumns::SOURCE_COL.$row, (string) $asset->asset_source?->label(), DataType::TYPE_STRING);
             $sheet->setCellValueExplicit(AssetSheetColumns::SOURCE_NOTE_COL.$row, (string) ($asset->funding_source ?? ''), DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit(AssetSheetColumns::ASSET_CODE_COL.$row, (string) $asset->asset_code, DataType::TYPE_STRING);
+            $sheet->getStyle(AssetSheetColumns::ASSET_CODE_COL.$row)->getNumberFormat()->setFormatCode('@');
+            $sheet->setCellValueExplicit(
+                AssetSheetColumns::NUMBERING_METHOD_COL.$row,
+                ($asset->numbering_method ?? NumberingMethod::Automatic)->label(),
+                DataType::TYPE_STRING,
+            );
 
             $sheet->getStyle("A{$row}:".self::LAST_COL."{$row}")
                 ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
@@ -334,5 +346,7 @@ final class AssetExportService
         $sheet->getColumnDimension('P')->setWidth(20);
         $sheet->getColumnDimension(AssetSheetColumns::SOURCE_COL)->setWidth(22);
         $sheet->getColumnDimension(AssetSheetColumns::SOURCE_NOTE_COL)->setWidth(28);
+        $sheet->getColumnDimension(AssetSheetColumns::ASSET_CODE_COL)->setWidth(30);
+        $sheet->getColumnDimension(AssetSheetColumns::NUMBERING_METHOD_COL)->setWidth(20);
     }
 }

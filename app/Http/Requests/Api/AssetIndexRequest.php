@@ -6,6 +6,7 @@ use App\Enums\AssetCondition;
 use App\Enums\AssetSource;
 use App\Models\Room;
 use App\Models\Subcategory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -54,7 +55,7 @@ use Illuminate\Validation\Rule;
  *    no location, so the room↔location rule above never applies to it (Tahap 6.9
  *    R9.4-13). An asset whose room exists but is INACTIVE is not "without room" and
  *    is never matched by `none`.
- *  - `asset_source[]` (Tahap 2) accepts the six {@see AssetSource} values; each
+ *  - `asset_source[]` (Tahap 2) accepts every {@see AssetSource} value; each
  *    entry is normalised (trim, whitespace, case, value or label) before the
  *    rule runs, and anything unrecognised is `422`. `belum_diberi_keterangan` is
  *    an ordinary value here, not a NULL sentinel (the column is NOT NULL).
@@ -144,7 +145,7 @@ class AssetIndexRequest extends FormRequest
             'sort' => ['string', Rule::in([
                 'asset_code', 'asset_year', 'sequence_no', 'brand_model', 'serial_no', 'purchase_date', 'created_at',
                 // Tahap 2 — ENUM column: MySQL/MariaDB order it by the ENUM
-                // definition order (BOSDA … Belum diberi keterangan), not alphabetically.
+                // definition order (BOSDA … Belum diberi keterangan, PT Badak NGL), not alphabetically.
                 'asset_source',
             ])],
             'direction' => ['string', Rule::in(['asc', 'desc'])],
@@ -500,5 +501,32 @@ class AssetIndexRequest extends FormRequest
     public function sortDirection(): string
     {
         return $this->validated('direction') ?? 'asc';
+    }
+
+    /**
+     * The list/export order: the requested column and direction, then `id` as the
+     * stable tie-breaker — one definition for AssetController::index() and
+     * AssetExportController so the two never drift.
+     *
+     * Audit F-21 — a manually numbered asset has `sequence_no` NULL, and MySQL/
+     * MariaDB sort NULL first ascending (last descending), which put every manual
+     * asset at the top of a `sort=sequence_no` list. For that sort NULLs now come
+     * LAST in both directions (manual assets have no sequence to rank), ordered
+     * among themselves by id. Every other sort is unchanged.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    public function applySort(Builder $query): Builder
+    {
+        $column = $this->sortColumn();
+
+        if ($column === 'sequence_no') {
+            $query->orderByRaw('sequence_no IS NULL');
+        }
+
+        return $query->orderBy($column, $this->sortDirection())->orderBy('id');
     }
 }

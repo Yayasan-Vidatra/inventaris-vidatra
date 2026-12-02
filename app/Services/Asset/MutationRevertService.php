@@ -6,10 +6,12 @@ use App\Models\Asset;
 use App\Models\MutationLog;
 use App\Models\User;
 use App\Support\LocationScope;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
  * Mutation revert/undo (Tahap 6.5).
@@ -53,8 +55,12 @@ class MutationRevertService
      * identity (`id`, `asset_code`, `sequence_no` — the latter is `prohibited`
      * on every write endpoint already) or derived/not-a-real-column
      * (`room_name`, resolved FROM `room_id`, never stored itself).
+     * `numbering_method` is fixed at creation and never written back either;
+     * `manual_code` IS revertable (a manual-number correction is an EDIT).
      */
-    private const NON_WRITABLE_KEYS = ['id', 'asset_code', 'sequence_no', 'room_name'];
+    private const NON_WRITABLE_KEYS = ['id', 'asset_code', 'sequence_no', 'room_name', 'numbering_method'];
+
+    private const CODE_CONFLICT_MESSAGE = 'Revert tidak dapat dilakukan: nomor aset %s yang akan dipulihkan sudah digunakan oleh aset lain (termasuk aset di Trash).';
 
     public function __construct(private readonly AssetMutationRecorder $mutations) {}
 
@@ -124,6 +130,19 @@ class MutationRevertService
                             "Data aset {$asset->asset_code} sudah berubah setelah mutasi #{$row->id} dilakukan. ".
                             'Revert tidak dapat dilakukan secara otomatis. Periksa perubahan terbaru sebelum mencoba tindakan lain.');
                     }
+                }
+
+                // The number the restoration would give this asset must still be free —
+                // another asset (manual or automatic, trashed included) may have taken it
+                // since. Pass 2's unique-index catch is the race backstop.
+                // Audit F-01 — a top-level `SELECT id … LIMIT 1 FOR UPDATE` (not
+                // `SELECT EXISTS(SELECT … FOR UPDATE)`, whose subquery lock clause is
+                // not proven on MariaDB 10.11). Same match (exact `asset_code`, every
+                // row incl. trashed, the asset itself excluded), same lock, same 409.
+                $restoredCode = $this->restoredAssetCode($asset, $row->before_snapshot, $changed);
+                if ($restoredCode !== null && $restoredCode !== $asset->asset_code
+                    && DB::table('assets')->where('asset_code', $restoredCode)->where('id', '<>', $asset->id)->lockForUpdate()->value('id') !== null) {
+                    abort(409, sprintf(self::CODE_CONFLICT_MESSAGE, $restoredCode));
                 }
 
                 $plans[] = ['row' => $row, 'asset' => $asset, 'changed' => $changed, 'current' => $current];
@@ -246,9 +265,47 @@ class MutationRevertService
         $plainFields = array_values(array_diff($changed, ['deleted_at']));
         if ($plainFields !== []) {
             $asset->fill(Arr::only($restoreTo, $plainFields));
+            // manual_code only ever applies to a manual asset (DB consistency CHECK)
+            if (! $asset->isManuallyNumbered()) {
+                $asset->manual_code = null;
+            }
             $asset->quantity = 1;
             $asset->updated_by = $actor->id;
-            $asset->save();
+
+            try {
+                $asset->save();
+            } catch (UniqueConstraintViolationException $e) {
+                throw new ConflictHttpException(sprintf(self::CODE_CONFLICT_MESSAGE, (string) ($restoreTo['manual_code'] ?? 'tersebut')), $e);
+            }
         }
+    }
+
+    /**
+     * The `asset_code` the asset would have after restoring `$changed` from
+     * `$restoreTo` — null when no number-defining field is being restored.
+     *
+     * @param  array<string, mixed>  $restoreTo
+     * @param  list<string>  $changed
+     */
+    private function restoredAssetCode(Asset $asset, array $restoreTo, array $changed): ?string
+    {
+        if ($asset->isManuallyNumbered()) {
+            return in_array('manual_code', $changed, true) ? (string) $restoreTo['manual_code'] : null;
+        }
+
+        $components = ['location_code', 'category_code', 'subcategory_code', 'asset_year'];
+        if (array_intersect($components, $changed) === []) {
+            return null;
+        }
+
+        $pick = fn (string $field) => in_array($field, $changed, true) ? $restoreTo[$field] : $asset->{$field};
+
+        return AssetNumberGenerator::assetCode(
+            (string) $pick('location_code'),
+            (string) $pick('category_code'),
+            (string) $pick('subcategory_code'),
+            (string) $asset->sequence_no,
+            (int) $pick('asset_year'),
+        );
     }
 }

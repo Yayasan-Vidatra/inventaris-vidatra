@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
  * `POST /api/imports/{batch}/asset-sources/resolve` (Tahap 2 — Sumber Aset).
  *
  * Shape validation only: `row_ids` (1..500 distinct ids) and `asset_source`
- * (one of the six {@see AssetSource} values, normalised first — any value
+ * (one of the {@see AssetSource} values, normalised first — any value
  * outside the enum is a 422, so a manipulated request can never store an
  * arbitrary string). Whether the rows belong to this batch, are still
  * unpromoted and are within the actor's location scope depends on live DB

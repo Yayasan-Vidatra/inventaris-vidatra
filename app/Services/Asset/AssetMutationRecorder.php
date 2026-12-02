@@ -54,6 +54,10 @@ class AssetMutationRecorder
             'subcategory_code' => $asset->subcategory_code,
             'sequence_no' => $asset->sequence_no,
             'asset_year' => $asset->asset_year,
+            // Metode penomoran — older snapshots lack both keys (treated as automatic,
+            // and MutationRevertService skips keys missing from `before`).
+            'numbering_method' => $asset->numbering_method?->value,
+            'manual_code' => $asset->manual_code,
             'room_id' => $asset->room_id === null ? null : (int) $asset->room_id,
             'room_name' => $this->resolveRoomName($asset),
             'room_raw_value' => $asset->room_raw_value,

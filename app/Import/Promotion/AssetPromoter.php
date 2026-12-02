@@ -3,12 +3,14 @@
 namespace App\Import\Promotion;
 
 use App\Enums\AssetSource;
+use App\Enums\NumberingMethod;
 use App\Import\Parsing\ParsedRow;
 use App\Import\Validation\DuplicateChecker;
 use App\Models\User;
 use App\Policies\ImportBatchPolicy;
 use App\Support\LocationScope;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Throwable;
@@ -22,7 +24,10 @@ use Throwable;
  *  - Re-running is safe: an already-promoted row is skipped (idempotent).
  *  - `asset_code` is NEVER written — it is a DB generated column.
  *  - NO mutation_logs are created (initial inventory = initial state, §31).
- *  - Existing-asset duplicate is re-checked inside the transaction (final-state check, §29).
+ *  - Existing-asset duplicate is re-checked inside the transaction (final-state check, §29),
+ *    and so is a manually numbered asset holding the row's number. A race that slips
+ *    past both checks hits a unique index; that 1062 is reported with a specific
+ *    message, never the raw SQL and never an asset id ({@see explainUniqueViolation()}).
  *
  * Stage 6.9 R6 — `$actor` is authorized against every location this batch's
  * rows represent (since R9.4-08: ALL located rows, not only those still
@@ -149,9 +154,10 @@ final class AssetPromoter
      * as {@see promoteBatch()} (403 for an out-of-scope actor; `$actor === null`
      * = unrestricted) and the same per-row decision as the promotion loop: a row
      * counts only if it would actually become an asset — not yet promoted,
-     * `valid`/`warning`, a usable `parsed` payload, and no existing asset with
-     * its identity (the final-state duplicate guard in {@see promoteOne()}) —
-     * and its `matched_room_id` is NULL. A row with a matched room is never
+     * `valid`/`warning`, a usable `parsed` payload, no existing asset with its
+     * identity and no manually numbered asset holding its number (the two
+     * final-state guards in {@see insertPromotedAsset()}) — and its
+     * `matched_room_id` is NULL. A row with a matched room is never
      * roomless (if that room was deactivated, the row fails instead of being
      * promoted without it — R9.4-19).
      *
@@ -177,7 +183,9 @@ final class AssetPromoter
         $count = 0;
         foreach ($rows as $row) {
             $parsed = json_decode((string) $row->raw_payload, true)['parsed'] ?? null;
-            if (is_array($parsed) && $this->duplicates->existingAssetId($this->identityOf($row, $parsed)) === null) {
+            if (is_array($parsed)
+                && $this->duplicates->existingAssetId($identity = $this->identityOf($row, $parsed)) === null
+                && ! $this->duplicates->codeTakenByManualAsset($identity)) {
                 $count++;
             }
         }
@@ -238,7 +246,7 @@ final class AssetPromoter
         $shown = implode(', ', array_slice($rowNumbers, 0, 10)).(count($rowNumbers) > 10 ? ', …' : '');
 
         return 'Promosi ditahan: '.count($rowNumbers).' baris masih memiliki nilai Sumber yang tidak dikenali '
-            ."(baris {$shown}). Pilih salah satu dari enam kategori Sumber — termasuk \"Belum diberi keterangan\" "
+            ."(baris {$shown}). Pilih salah satu kategori Sumber — termasuk \"Belum diberi keterangan\" "
             .'— untuk setiap baris tersebut di pratinjau impor, lalu promosikan kembali.';
     }
 
@@ -289,6 +297,15 @@ final class AssetPromoter
         );
     }
 
+    /** Promotion detail when the row's number belongs to a manually numbered asset (no id disclosed). */
+    public const CODE_TAKEN_BY_MANUAL = 'asset number is already used by a manually numbered asset';
+
+    /** Promotion detail when another asset took this identity during the promotion itself (no id disclosed). */
+    public const IDENTITY_TAKEN_CONCURRENTLY = 'identity was registered by another asset during promotion';
+
+    /** Promotion detail for any other unique-index collision on insert (no id disclosed). */
+    public const NUMBER_TAKEN_CONCURRENTLY = 'asset number was taken by another asset during promotion';
+
     private function promoteOne(object $stagedRow, ?int $actorId): int
     {
         $payload = json_decode((string) $stagedRow->raw_payload, true, flags: JSON_THROW_ON_ERROR);
@@ -297,12 +314,51 @@ final class AssetPromoter
             throw new RuntimeException('raw_payload has no "parsed" section');
         }
 
+        try {
+            return $this->insertPromotedAsset($stagedRow, $parsed, $actorId);
+        } catch (UniqueConstraintViolationException $e) {
+            throw $this->explainUniqueViolation($stagedRow, $parsed, $e);
+        }
+    }
+
+    /**
+     * Audit F-20 — the pre-insert re-checks run without locks, so an asset committed
+     * between them and the INSERT (an automatic asset with the same identity, or a
+     * manual asset typed with this exact number) is caught by `uq_assets_number` /
+     * `uq_assets_asset_code` instead. The transaction has rolled back by now, so the
+     * same checks re-run against committed state and name the real cause. The raw
+     * SQL message (which quotes the duplicate key) is never stored on the row, and
+     * no asset id is disclosed — the other asset may lie outside the actor's unit.
+     * The row stays unpromoted and promotable; the batch counters say so as usual.
+     *
+     * @param  array<string, mixed>  $parsed
+     */
+    private function explainUniqueViolation(object $stagedRow, array $parsed, UniqueConstraintViolationException $e): RuntimeException
+    {
+        $identity = $this->identityOf($stagedRow, $parsed);
+
+        $detail = match (true) {
+            $this->duplicates->codeTakenByManualAsset($identity) => self::CODE_TAKEN_BY_MANUAL,
+            $this->duplicates->existingAssetId($identity) !== null => self::IDENTITY_TAKEN_CONCURRENTLY,
+            default => self::NUMBER_TAKEN_CONCURRENTLY,
+        };
+
+        return new RuntimeException($detail, previous: $e);
+    }
+
+    /** @param  array<string, mixed>  $parsed */
+    private function insertPromotedAsset(object $stagedRow, array $parsed, ?int $actorId): int
+    {
         return DB::transaction(function () use ($stagedRow, $parsed, $actorId): int {
             // final-state duplicate guard (§29) — another batch may have promoted the same
             // identity since this row was validated.
             $existing = $this->duplicates->existingAssetId($this->identityOf($stagedRow, $parsed));
             if ($existing !== null) {
                 throw new RuntimeException("identity already exists as asset id {$existing}");
+            }
+            // metode penomoran — a manual asset may have taken this number since staging
+            if ($this->duplicates->codeTakenByManualAsset($this->identityOf($stagedRow, $parsed))) {
+                throw new RuntimeException(self::CODE_TAKEN_BY_MANUAL);
             }
 
             // Tahap 6.9 R9.4-19 — final-state room guard, same idea as the duplicate
@@ -359,6 +415,9 @@ final class AssetPromoter
                 'subcategory_code' => $parsed['subcategory_code'],
                 'sequence_no' => $parsed['sequence_no'],       // string, EXACTLY as read
                 'asset_year' => $parsed['asset_year'],
+                // metode penomoran — imports are always automatic (explicit, not just the DB default)
+                'numbering_method' => NumberingMethod::Automatic->value,
+                'manual_code' => null,
                 // asset_code: GENERATED — do NOT insert
                 'room_id' => $stagedRow->matched_room_id,       // null => unmapped (kept for review)
                 'room_raw_value' => $parsed['room_raw_value'],

@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\AssetCondition;
+use App\Enums\NumberingMethod;
 use App\Models\Asset;
 use App\Models\Location;
 use App\Models\Room;
@@ -54,6 +55,16 @@ class AssetFactory extends Factory
                 $asset->subcategory_code = $subcategory->code;
             }
         });
+    }
+
+    /** A manually numbered asset: `manual_code` set, no `sequence_no`, never generated. */
+    public function manual(string $manualCode): static
+    {
+        return $this->state(fn () => [
+            'numbering_method' => NumberingMethod::Manual,
+            'manual_code' => $manualCode,
+            'sequence_no' => null,
+        ]);
     }
 
     /** Fix the five identity components explicitly. */

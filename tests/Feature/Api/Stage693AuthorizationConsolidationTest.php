@@ -29,8 +29,9 @@ use Tests\TestCase;
  *   C. the trashed-asset show/restore fix (`AssetController::show()` no longer
  *      uses the legacy `canWriteInventory()`), incl. route-id manipulation;
  *   D. unit_admin stays denied everything the product decisions say it must
- *      not have (export, labels, generic alias list/CRUD, import history,
- *      flat room browser, structural master data);
+ *      not have (generic alias list/CRUD, import history, flat room browser,
+ *      structural master data); export and labels were later granted for its
+ *      own location only;
  *   E. operator / viewer / legacy admin behaviour preserved;
  *   F. `/api/me` exposes exactly PermissionRegistry's abilities + the scope flag.
  *
@@ -323,14 +324,22 @@ class Stage693AuthorizationConsolidationTest extends TestCase
 
     /* ================================================================== D. unit_admin stays denied */
 
-    public function test_unit_admin_is_denied_export_and_labels_even_for_own_location(): void
+    /**
+     * Later product decision (2026-11): unit_admin may export and print labels,
+     * own location only — scope detail in UnitAdminExportLabelScopeTest.
+     */
+    public function test_unit_admin_may_export_and_print_labels_for_its_own_location_only(): void
     {
         $asset = $this->assetIn('02');
+        $foreign = $this->assetIn('03');
         Sanctum::actingAs($this->unitAdmin('02'));
 
-        $this->getJson('/api/assets/export')->assertForbidden();
-        $this->getJson("/api/assets/{$asset->id}/label")->assertForbidden();
-        $this->postJson('/api/assets/batch/label', ['asset_ids' => [$asset->id]])->assertForbidden();
+        $this->get('/api/assets/export')->assertOk();
+        $this->get("/api/assets/{$asset->id}/label")->assertOk();
+        $this->post('/api/assets/batch/label', ['asset_ids' => [$asset->id]])->assertOk();
+
+        $this->getJson("/api/assets/{$foreign->id}/label")->assertNotFound();
+        $this->postJson('/api/assets/batch/label', ['asset_ids' => [$asset->id, $foreign->id]])->assertForbidden();
     }
 
     public function test_unit_admin_is_denied_generic_room_alias_crud_even_in_own_location(): void
@@ -460,8 +469,9 @@ class Stage693AuthorizationConsolidationTest extends TestCase
         $this->assertContains('roomAliases.resolve', $unit);
         $this->assertContains('rooms.manage', $unit);
         $this->assertNotContains('roomAliases.manage', $unit);
-        $this->assertNotContains('assets.export', $unit);
-        $this->assertNotContains('assets.printLabel', $unit);
+        // reversed by a later product decision (own-location export/labels)
+        $this->assertContains('assets.export', $unit);
+        $this->assertContains('assets.printLabel', $unit);
         $this->assertNotContains('locations.manage', $unit);
 
         Sanctum::actingAs($this->globalUser(UserRole::Operator));

@@ -3,6 +3,7 @@
 namespace App\Import\Parsing;
 
 use App\Enums\AssetSource;
+use App\Enums\NumberingMethod;
 use App\Import\Excel\ScannedRow;
 use App\Import\Excel\SheetScanner;
 
@@ -14,6 +15,9 @@ use App\Import\Excel\SheetScanner;
 final class RowParser
 {
     private const WRITE_OFF_PATTERN = '/\b(di\s*junk|junk|di\s*hapus|dihapus|hapus|dispose)\b/i';
+
+    /** Parse-note code for an exported manually numbered row (error; see parse()). */
+    public const MANUAL_NUMBERED_ROW = 'manual_numbered_row';
 
     /**
      * @param  bool  $hasSourceColumn  whether the workbook's header row carries the
@@ -45,6 +49,16 @@ final class RowParser
 
         // sequence_no — stored EXACTLY as read (Tahap 4 §7/§8): trim only, no padding/casting
         $sequenceNo = $c('E') !== '' ? $c('E') : null;
+
+        // metode penomoran — a manually numbered asset re-imported from an app export:
+        // E is empty and X says Manual. Imports are automatic only, so the row is an
+        // error either way; this note names the real reason (RowValidator then omits
+        // the generic missing_sequence). W/X are only present for an export layout.
+        if ($sequenceNo === null && self::isManualExportRow($row)) {
+            $notes[] = $this->note(self::MANUAL_NUMBERED_ROW, 'error', 'sequence_no',
+                'row is a manually numbered asset ['.$row->cell(SheetScanner::NUMBERING_CODE_COL)
+                .'] (column X = Manual); manual numbers are never imported');
+        }
 
         // asset_year — column F (usually =J{row}); fall back to column J
         [$assetYear, $yearNote] = $this->parseYear($c('F'), $c('J'));
@@ -157,7 +171,7 @@ final class RowParser
      *  - blank cell -> "belum diberi keterangan" + `warning`, still promotable;
      *  - recognised value (value or label, any case/spacing) -> that category;
      *  - anything else -> NO category (null) + `warning` quoting the original
-     *    text; the user MUST pick one of the six categories in the import
+     *    text; the user MUST pick one of the AssetSource categories in the import
      *    preview (AssetPromoter refuses the batch until every such row is
      *    resolved) — never converted silently, never Yayasan.
      *
@@ -268,6 +282,21 @@ final class RowParser
         $text = implode(' | ', array_unique($parts));
 
         return $text === '' ? null : $text;
+    }
+
+    /**
+     * True for an export row of a manually numbered asset: column X (METODE
+     * PENOMORAN, read only for an export layout — {@see SheetScanner::$hasNumberingColumns})
+     * holds the Manual label or value, case-insensitively.
+     */
+    private static function isManualExportRow(ScannedRow $row): bool
+    {
+        $method = mb_strtolower(trim($row->cell(SheetScanner::NUMBERING_METHOD_COL)));
+
+        return $method !== '' && in_array($method, [
+            mb_strtolower(NumberingMethod::Manual->label()),
+            NumberingMethod::Manual->value,
+        ], true);
     }
 
     /** @return array{code:string,severity:string,field:?string,message:string} */

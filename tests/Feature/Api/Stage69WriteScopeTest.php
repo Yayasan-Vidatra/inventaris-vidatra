@@ -505,12 +505,13 @@ class Stage69WriteScopeTest extends TestCase
         $this->getJson('/api/imports')->assertStatus(403);
     }
 
-    public function test_unit_admin_cannot_export(): void
+    /** Later granted, own location only — see UnitAdminExportLabelScopeTest. */
+    public function test_unit_admin_can_export(): void
     {
         $this->seedUnitLocations();
         Sanctum::actingAs($this->unitAdmin('02'));
 
-        $this->getJson('/api/assets/export')->assertStatus(403);
+        $this->get('/api/assets/export')->assertOk();
     }
 
     public function test_unit_admin_cannot_manage_room_aliases(): void

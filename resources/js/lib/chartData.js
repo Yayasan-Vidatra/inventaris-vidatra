@@ -14,6 +14,7 @@ const SOURCE_COLORS = {
   yayasan: 'var(--color-src-yayasan)',
   lainnya: 'var(--color-src-lainnya)',
   belum_diberi_keterangan: 'var(--color-src-belum)',
+  pt_badak_ngl: 'var(--color-src-badak)',
 };
 
 export const CONDITIONS = [

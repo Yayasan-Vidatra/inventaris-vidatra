@@ -30,6 +30,21 @@ final class SheetScanner
     /** Tahap 2 — column of the optional `SUMBER` (asset source) header/data cell. */
     public const SOURCE_COL = 'U';
 
+    /**
+     * Metode penomoran — the export-only columns after V (W = NOMOR ASET,
+     * X = METODE PENOMORAN; {@see \App\Services\Excel\AssetSheetColumns}). They
+     * never feed an asset: they are read ONLY when the header row labels X
+     * `METODE PENOMORAN` (an app export), and only so a re-imported manually
+     * numbered row is reported as such ({@see \App\Import\Parsing\RowParser})
+     * instead of as a generic empty sequence. Row classification (data / block
+     * header / skipped) still looks at A..V only.
+     */
+    public const NUMBERING_CODE_COL = 'W';
+
+    public const NUMBERING_METHOD_COL = 'X';
+
+    private const NUMBERING_METHOD_HEADER = 'METODE PENOMORAN';
+
     // Real source workbooks run ~250-400 data rows (see docs/schema_design.md /
     // project history) — this is a wide safety margin, not a realistic ceiling,
     // meant only to bound the cost of the per-cell formula-calculation loop below
@@ -61,6 +76,9 @@ final class SheetScanner
      * so a blank column U in those is "no source column", not "source left blank".
      */
     public bool $hasSourceColumn = false;
+
+    /** Whether the header row labels column X `METODE PENOMORAN` (an app export). */
+    public bool $hasNumberingColumns = false;
 
     public function __construct(private readonly string $path)
     {
@@ -134,6 +152,11 @@ final class SheetScanner
             'SUMBER'
         );
 
+        $this->hasNumberingColumns = str_contains(
+            mb_strtoupper($this->calc($sheet, self::NUMBERING_METHOD_COL, $this->headerRow)),
+            self::NUMBERING_METHOD_HEADER
+        );
+
         // Header spans 2 rows (row N = labels, row N+1 = Baik/Kurang Baik/Rusak Berat).
         $this->firstDataRow = $this->headerRow + 2;
 
@@ -153,6 +176,16 @@ final class SheetScanner
                 $raw = $sheet->getCell($col . $r)->getValue();
                 if (is_string($raw) && str_starts_with($raw, '=')) {
                     $formulas[$col] = $raw;
+                }
+            }
+
+            // classification below uses A..V only; W/X are attached afterwards
+            if ($this->hasNumberingColumns) {
+                foreach ([self::NUMBERING_CODE_COL, self::NUMBERING_METHOD_COL] as $col) {
+                    $value = $this->calc($sheet, $col, $r);
+                    if ($value !== '' && $cells !== []) {
+                        $cells[$col] = $value;
+                    }
                 }
             }
 

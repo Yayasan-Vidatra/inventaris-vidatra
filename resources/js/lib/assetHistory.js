@@ -1,5 +1,6 @@
 import { api } from './api';
 import { assetSourceLabel } from './assetSources';
+import { numberingMethodLabel } from './numberingMethods';
 
 /**
  * Mutation/audit history helpers for the Asset Detail page (Tahap 5.8.9;
@@ -52,6 +53,9 @@ export const FIELD_LABELS = {
   subcategory_code: 'Subkategori',
   sequence_no: 'Nomor Urut',
   asset_year: 'Tahun Aset',
+  // metode penomoran — older snapshots lack both keys
+  numbering_method: 'Metode Penomoran',
+  manual_code: 'Nomor Aset Manual',
   room_name: 'Ruangan',
   room_raw_value: 'Data Ruangan Asal',
   brand_model: 'Merek / Model',
@@ -114,6 +118,7 @@ function formatFieldValue(field, value) {
   if (value === null || value === undefined || value === '') return MISSING;
   if (field === 'condition') return CONDITION_LABELS[value] ?? value;
   if (field === 'asset_source') return assetSourceLabel(value);
+  if (field === 'numbering_method') return numberingMethodLabel(value);
   if (field === 'is_written_off') return value ? 'Write-off' : 'Belum';
   if (field === 'quantity') return `${value} unit`;
   if (field === 'purchase_date' || field === 'written_off_on') return formatDateOnly(value) ?? MISSING;

@@ -16,13 +16,13 @@ use App\Models\User;
 use App\Services\Asset\AssetExportService;
 use App\Services\Import\ImportTemplateService;
 use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use RuntimeException;
 use Tests\Concerns\InteractsWithAssetFixtures;
 use Tests\Concerns\InteractsWithImportFixtures;
+use Tests\Concerns\UsesMigratedTestDatabase;
 use Tests\TestCase;
 
 /**
@@ -37,7 +37,7 @@ class Stage2ImportAssetSourceTest extends TestCase
 {
     use InteractsWithAssetFixtures;
     use InteractsWithImportFixtures;
-    use RefreshDatabase;
+    use UsesMigratedTestDatabase;
 
     /** Stages rows for location 01 / category 02 / subcategory 001 (room KEUANGAN exists). */
     private function stage(array $rows, bool $withSourceColumn = true): int
@@ -361,7 +361,7 @@ class Stage2ImportAssetSourceTest extends TestCase
 
         $this->assertSame('SUMBER', $data->getCell('U6')->getValue());
         $formula = $data->getCell('U8')->getDataValidation()->getFormula1();
-        foreach (['BOSDA', 'BOSP', 'BOSTK', 'Yayasan', 'Lainnya', 'Belum diberi keterangan'] as $label) {
+        foreach (['BOSDA', 'BOSP', 'BOSTK', 'Yayasan', 'Lainnya', 'Belum diberi keterangan', 'PT Badak NGL'] as $label) {
             $this->assertStringContainsString($label, $formula);
         }
 

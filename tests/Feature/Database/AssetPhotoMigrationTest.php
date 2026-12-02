@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
+use Tests\Concerns\RollsBackMigrations;
 use Tests\TestCase;
 
 /**
@@ -28,6 +29,8 @@ use Tests\TestCase;
  */
 class AssetPhotoMigrationTest extends TestCase
 {
+    use RollsBackMigrations;
+
     private const PHOTO_MIGRATIONS = [
         '2026_10_16_100000_create_asset_photos_table',
         '2026_10_16_100001_add_photo_events_to_mutation_logs_table',
@@ -56,10 +59,7 @@ class AssetPhotoMigrationTest extends TestCase
     /** Rolls back the photo migrations and every migration applied after them. */
     private function rollbackPhotoMigrations(): void
     {
-        $firstId = DB::table('migrations')->where('migration', self::PHOTO_MIGRATIONS[0])->value('id');
-        $steps = DB::table('migrations')->where('id', '>=', $firstId)->count();
-
-        Artisan::call('migrate:rollback', ['--step' => $steps, '--force' => true]);
+        $this->rollbackMigrationAndNewer(self::PHOTO_MIGRATIONS[0]);
     }
 
     /* ================================================================== schema */
@@ -252,6 +252,10 @@ class AssetPhotoMigrationTest extends TestCase
 
     public function test_down_removes_only_what_up_added_and_up_restores_it(): void
     {
+        // the schema right after the photo migrations — newer migrations (e.g. Fase 2's
+        // numbering columns) are rolled back by the photo rollback too, so they must
+        // not be part of the snapshot
+        $this->rollbackMigrationsAfter(self::PHOTO_MIGRATIONS[1]);
         $assetsColumns = Schema::getColumnListing('assets');
         $mutationColumns = Schema::getColumnListing('mutation_logs');
 

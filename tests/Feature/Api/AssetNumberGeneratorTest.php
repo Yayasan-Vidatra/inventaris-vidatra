@@ -25,7 +25,7 @@ class AssetNumberGeneratorTest extends TestCase
     {
         $this->scope();
 
-        $this->assertSame('001', $this->generator()->next('ZL', 'ZC', '001'));
+        $this->assertSame('001', $this->generator()->next('ZL', 'ZC', '001', 2025));
     }
 
     public function test_sequence_continues_from_the_numeric_max(): void
@@ -34,7 +34,7 @@ class AssetNumberGeneratorTest extends TestCase
         $this->existingAsset('002');
         $this->existingAsset('003');
 
-        $this->assertSame('004', $this->generator()->next('ZL', 'ZC', '001'));
+        $this->assertSame('004', $this->generator()->next('ZL', 'ZC', '001', 2025));
     }
 
     public function test_letter_suffix_family_is_counted_by_numeric_prefix(): void
@@ -42,7 +42,7 @@ class AssetNumberGeneratorTest extends TestCase
         $this->existingAsset('005A');
         $this->existingAsset('005B');
 
-        $this->assertSame('006', $this->generator()->next('ZL', 'ZC', '001'));
+        $this->assertSame('006', $this->generator()->next('ZL', 'ZC', '001', 2025));
     }
 
     public function test_zero_padded_and_suffixed_values_compare_numerically(): void
@@ -52,7 +52,7 @@ class AssetNumberGeneratorTest extends TestCase
             $this->existingAsset($seq);
         }
 
-        $this->assertSame('1000', $this->generator()->next('ZL', 'ZC', '001'));
+        $this->assertSame('1000', $this->generator()->next('ZL', 'ZC', '001', 2025));
     }
 
     public function test_lexical_max_would_be_wrong_but_numeric_max_is_used(): void
@@ -62,16 +62,16 @@ class AssetNumberGeneratorTest extends TestCase
         $this->existingAsset('010');
 
         // lexical MAX('0001','002','010') = '810'-ish nonsense; numeric max = 10 -> 011
-        $this->assertSame('011', $this->generator()->next('ZL', 'ZC', '001'));
+        $this->assertSame('011', $this->generator()->next('ZL', 'ZC', '001', 2025));
     }
 
     public function test_values_above_999_drop_the_zero_padding(): void
     {
         $this->existingAsset('999');
-        $this->assertSame('1000', $this->generator()->next('ZL', 'ZC', '001'));
+        $this->assertSame('1000', $this->generator()->next('ZL', 'ZC', '001', 2025));
 
         $this->existingAsset('1000');
-        $this->assertSame('1001', $this->generator()->next('ZL', 'ZC', '001'));
+        $this->assertSame('1001', $this->generator()->next('ZL', 'ZC', '001', 2025));
     }
 
     public function test_year_is_not_part_of_the_scope(): void
@@ -80,7 +80,7 @@ class AssetNumberGeneratorTest extends TestCase
         $this->existingAsset('002', year: 2024);
 
         // regardless of the year of the next asset
-        $this->assertSame('003', $this->generator()->next('ZL', 'ZC', '001'));
+        $this->assertSame('003', $this->generator()->next('ZL', 'ZC', '001', 2025));
     }
 
     public function test_scope_is_location_category_subcategory_independent(): void
@@ -92,9 +92,9 @@ class AssetNumberGeneratorTest extends TestCase
         $this->scope('ZL', 'ZD', '001');
         $this->scope('ZL', 'ZC', '002');
 
-        $this->assertSame('001', $this->generator()->next('ZM', 'ZC', '001'), 'different location');
-        $this->assertSame('001', $this->generator()->next('ZL', 'ZD', '001'), 'different category');
-        $this->assertSame('001', $this->generator()->next('ZL', 'ZC', '002'), 'different subcategory');
+        $this->assertSame('001', $this->generator()->next('ZM', 'ZC', '001', 2025), 'different location');
+        $this->assertSame('001', $this->generator()->next('ZL', 'ZD', '001', 2025), 'different category');
+        $this->assertSame('001', $this->generator()->next('ZL', 'ZC', '002', 2025), 'different subcategory');
     }
 
     public function test_soft_deleted_assets_still_consume_their_sequence(): void
@@ -104,7 +104,7 @@ class AssetNumberGeneratorTest extends TestCase
         $deleted = $this->existingAsset('003');
         $deleted->delete();
 
-        $this->assertSame('004', $this->generator()->next('ZL', 'ZC', '001'));
+        $this->assertSame('004', $this->generator()->next('ZL', 'ZC', '001', 2025));
     }
 
     public function test_non_numeric_sequences_do_not_crash_the_query(): void
@@ -112,6 +112,6 @@ class AssetNumberGeneratorTest extends TestCase
         $this->existingAsset('ABC');
         $this->existingAsset('005');
 
-        $this->assertSame('006', $this->generator()->next('ZL', 'ZC', '001'));
+        $this->assertSame('006', $this->generator()->next('ZL', 'ZC', '001', 2025));
     }
 }

@@ -105,4 +105,19 @@
         width: 0;
         border-left: 0.5pt solid #000000;
     }
+
+    /* manual numbers only — the rule between two wrapped rows of cells; its
+       left/width (the grid, not the whole box) are set inline */
+    .code-row-rule {
+        position: absolute;
+        height: 0;
+        border-top: 0.5pt solid #000000;
+    }
+
+    /* manual numbers only (AssetLabelPdfService::MANUAL_CODE_FONT_FAMILY): a font
+       with Unicode glyphs, pre-installed with dompdf. The automatic label keeps
+       Courier above, byte-for-byte. */
+    .code-cell-manual {
+        font-family: 'DejaVu Sans Mono', monospace;
+    }
 </style>

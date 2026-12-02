@@ -19,6 +19,12 @@ namespace App\Enums;
  * all pre-existing inventory comes from the foundation).
  *
  * The stored value (slug) is the source of truth; {@see label()} is display only.
+ *
+ * `PtBadakNgl` (2026-11) is the seventh category, APPENDED after the original
+ * six so every existing stored value — and the ENUM sort order of those six —
+ * stays exactly as it was (migration
+ * `2026_11_06_100000_add_pt_badak_ngl_to_asset_source`). A source category says
+ * where the asset came from; it is independent of how the asset is numbered.
  */
 enum AssetSource: string
 {
@@ -28,6 +34,7 @@ enum AssetSource: string
     case Yayasan = 'yayasan';
     case Lainnya = 'lainnya';
     case BelumDiberiKeterangan = 'belum_diberi_keterangan';
+    case PtBadakNgl = 'pt_badak_ngl';
 
     /** The DB default, and the fallback for a blank SUMBER / workbook without the column. */
     public const DEFAULT = self::BelumDiberiKeterangan;
@@ -41,6 +48,7 @@ enum AssetSource: string
             self::Yayasan => 'Yayasan',
             self::Lainnya => 'Lainnya',
             self::BelumDiberiKeterangan => 'Belum diberi keterangan',
+            self::PtBadakNgl => 'PT Badak NGL',
         };
     }
 
@@ -59,7 +67,8 @@ enum AssetSource: string
      * Lenient lookup for user/Excel input: trims, collapses internal whitespace
      * and compares case-insensitively against both the stored value and the UI
      * label, with `_` treated as a space — so `bosda`, ` BOSDA `, `Yayasan`,
-     * `belum_diberi_keterangan` and `Belum  diberi KETERANGAN` all resolve.
+     * `belum_diberi_keterangan`, `Belum  diberi KETERANGAN`, `pt_badak_ngl` and
+     * `PT BADAK NGL` all resolve (`PT. Badak NGL` or `Badak` alone do not).
      * Returns null for blank or unrecognised input; it never guesses a
      * "closest" category and never maps anything unknown to a default.
      */

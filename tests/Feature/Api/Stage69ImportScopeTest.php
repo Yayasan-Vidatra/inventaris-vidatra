@@ -631,12 +631,61 @@ class Stage69ImportScopeTest extends TestCase
 
     /* ================================================================== J. ability boundaries (not broadened by import) */
 
-    public function test_unit_admin_still_cannot_export_after_gaining_import(): void
+    /**
+     * Export was granted to unit_admin later (commit 1961523, PermissionRegistry:
+     * "assets.export … own-location only: export through FiltersAssets"). Holding
+     * import must not broaden it: the export stays limited to the own location, and
+     * a manipulated `location_code[]` filter can only narrow it
+     * (LocationScope::resolveFilterCodes()), never reach another location.
+     */
+    public function test_unit_admin_export_stays_own_location_after_gaining_import(): void
     {
         $this->seedUnitLocations();
+        $this->ensureMasterData();
+        $own = Asset::factory()->identity('02', self::CATEGORY, self::SUBCATEGORY, '640', 2020)->create()->refresh(); // asset_code is generated
+        Asset::factory()->identity('03', self::CATEGORY, self::SUBCATEGORY, '641', 2020)->create();
+        Asset::factory()->identity('04', self::CATEGORY, self::SUBCATEGORY, '642', 2020)->create();
         Sanctum::actingAs($this->unitAdmin('02'));
 
-        $this->getJson('/api/assets/export')->assertStatus(403);
+        foreach ([
+            '/api/assets/export' => [$own->asset_code],
+            '/api/assets/export?location_code[]=03' => [],
+            '/api/assets/export?location_code[]=03&location_code[]=04' => [],
+            '/api/assets/export?location_code[]=02&location_code[]=03' => [$own->asset_code],
+            '/api/assets/export?location_code=03' => [],
+        ] as $url => $expected) {
+            $response = $this->get($url);
+            $this->assertSame(200, $response->getStatusCode(), $url);
+            $this->assertSame($expected, $this->exportedAssetCodes($response->getContent()), $url);
+        }
+    }
+
+    /** NOMOR ASET (column W) of every data row in an export workbook. @return list<string> */
+    private function exportedAssetCodes(string $content): array
+    {
+        $path = tempnam(sys_get_temp_dir(), 'export-test-');
+        @unlink($path);
+        $path .= '.xlsx';
+
+        try {
+            file_put_contents($path, $content);
+            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+        } finally {
+            @unlink($path);
+        }
+
+        $codes = [];
+        foreach ($spreadsheet->getWorksheetIterator() as $sheet) {
+            if ($sheet->getTitle() === 'DATA') {
+                continue; // an empty export is a single DATA sheet with a message
+            }
+            for ($row = 8; $row <= $sheet->getHighestDataRow(); $row++) {
+                $codes[] = (string) $sheet->getCell("W{$row}")->getValue();
+            }
+        }
+        sort($codes);
+
+        return $codes;
     }
 
     /**

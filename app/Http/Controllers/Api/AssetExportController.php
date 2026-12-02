@@ -42,10 +42,8 @@ class AssetExportController extends ApiController
 
     public function export(AssetIndexRequest $request, AssetExportService $service): Response
     {
-        $assets = $this->assetsMatchingFilters($request)
-            ->orderBy($request->sortColumn(), $request->sortDirection())
-            ->orderBy('id')
-            ->get();
+        // the same order as the list (AssetIndexRequest::applySort())
+        $assets = $request->applySort($this->assetsMatchingFilters($request))->get();
 
         $spreadsheet = $service->build($assets);
 

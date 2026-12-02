@@ -35,6 +35,7 @@ import { LABEL_SIZE_OPTIONS } from '../lib/labels';
  *  - align: 'left' | 'right' — which edge of the trigger the menu hangs from
  *  - showModeSelector: bool — show the A4/Individual toggle (R8); default false preserves the exact pre-R8 menu
  *  - selectionCount: number — how many assets are currently selected, used only for the optional Individual-mode hint text ("N aset akan digabung menjadi 1 PDF N halaman")
+ *  - label: trigger text when not busy (default "Cetak Label")
  */
 export default function PrintLabelMenu({
   onSelect,
@@ -44,6 +45,7 @@ export default function PrintLabelMenu({
   align = 'left',
   showModeSelector = false,
   selectionCount = 1,
+  label = 'Cetak Label',
 }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState('a4');
@@ -86,7 +88,7 @@ export default function PrintLabelMenu({
         aria-expanded={open}
         className={buttonClassName}
       >
-        {busy ? 'Menyiapkan…' : 'Cetak Label'}
+        {busy ? 'Menyiapkan…' : label}
       </button>
 
       {open && (

@@ -259,9 +259,9 @@ Route::middleware(['auth:sanctum', 'auth.active'])->group(function () {
 
     // Printable label PDF (Tahap 6.0; ?size=small|medium|large added Tahap 6.0.2,
     // default small). No ->withTrashed(): a soft-deleted asset is not something
-    // the app prints a fresh label for (see AssetLabelController). No location
-    // check inside: every role holding `assets.printLabel` today is global —
-    // granting it to a scoped role later requires adding one first.
+    // the app prints a fresh label for (see AssetLabelController). unit_admin
+    // holds `assets.printLabel` too, so AssetLabelController checks every
+    // requested asset against LocationScope (own location only).
     Route::middleware('can:assets.printLabel')->group(function () {
         Route::get('assets/{asset}/label', [AssetLabelController::class, 'show'])->name('api.assets.label.show')->whereNumber('asset');
         Route::post('assets/batch/label', [AssetLabelController::class, 'batch'])->name('api.assets.label.batch');
@@ -269,8 +269,8 @@ Route::middleware(['auth:sanctum', 'auth.active'])->group(function () {
 
     // Excel export (Tahap 6.2) — reuses the exact `GET /api/assets` filter
     // vocabulary (AssetIndexRequest) via FiltersAssets (which also applies
-    // location scope); see AssetExportController. unit_admin does not hold
-    // `assets.export` (PermissionRegistry), so stays blocked, unchanged.
+    // location scope); see AssetExportController. unit_admin holds
+    // `assets.export` and gets only its own location's assets.
     Route::middleware('can:assets.export')->group(function () {
         Route::get('assets/export', [AssetExportController::class, 'export'])->name('api.assets.export');
     });

@@ -34,10 +34,9 @@ use Tests\TestCase;
  * Route authorization (Stage 6.9 R9.3) is the named `assets.printLabel`
  * ability (routes/api.php), replacing the legacy `can:operator` Gate R8 left
  * untouched. `super_admin` now reaches every label route (PermissionRegistry
- * grants it '*', which `can:operator` used to silently deny); `unit_admin`
- * stays fully blocked from every label route, individual or A4, regardless
- * of the requested assets' location — a deliberate product decision
- * (unit_admin does not hold `assets.printLabel`), not a gap.
+ * grants it '*', which `can:operator` used to silently deny). `unit_admin`
+ * was later granted `assets.printLabel` for its own location only:
+ * AssetLabelController rejects any request naming an asset outside it.
  */
 class AssetLabelIndividualTest extends TestCase
 {
@@ -401,26 +400,20 @@ class AssetLabelIndividualTest extends TestCase
             ->assertOk();
     }
 
-    /**
-     * `unit_admin` does not hold `assets.printLabel` (R9.3 product decision), so it is blocked entirely — confirmed here for
-     * an asset in their OWN location, proving there is no location-based
-     * differentiation to speak of (the actor never gets far enough for
-     * location scope to matter at all).
-     */
-    public function test_unit_admin_is_blocked_from_individual_mode_even_for_their_own_location(): void
+    /** `unit_admin` holds `assets.printLabel` for its own location. */
+    public function test_unit_admin_can_use_individual_mode_for_their_own_location(): void
     {
         Location::query()->firstOrCreate(['code' => '02'], ['name' => 'Lokasi 02', 'is_active' => true]);
         Sanctum::actingAs($this->unitAdmin('02'));
         $asset = $this->existingAsset('001', 2020, ['location_code' => '02'], '02', 'ZC', '001');
 
         $this->postJson('/api/assets/batch/label', ['asset_ids' => [$asset->id], 'mode' => 'individual'])
-            ->assertStatus(403);
+            ->assertOk();
     }
 
     /**
-     * And identically blocked for a mixed-location batch — same 403, same
-     * reason (the Gate, not LocationScope) — so there is no "partial
-     * authorization" behaviour to exhibit either way.
+     * A mixed-location batch is rejected entirely (403, LocationScope) — no
+     * partial PDF of only the in-scope assets.
      */
     public function test_unit_admin_mixed_location_individual_batch_is_also_blocked_entirely(): void
     {

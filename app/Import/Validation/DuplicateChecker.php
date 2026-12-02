@@ -2,7 +2,9 @@
 
 namespace App\Import\Validation;
 
+use App\Enums\NumberingMethod;
 use App\Import\Parsing\ParsedRow;
+use App\Services\Asset\AssetNumberGenerator;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -53,5 +55,43 @@ final class DuplicateChecker
             ->value('id');
 
         return $id !== null ? (int) $id : null;
+    }
+
+    /**
+     * Metode penomoran — the full number this row would get (built exactly like the
+     * generated `asset_code`), or null when a component is missing.
+     */
+    public function composedCode(ParsedRow $row): ?string
+    {
+        if ($row->locationCode === null || $row->categoryCode === null
+            || $row->subcategoryCode === null || $row->sequenceNo === null || $row->assetYear === null) {
+            return null;
+        }
+
+        return AssetNumberGenerator::assetCode(
+            $row->locationCode, $row->categoryCode, $row->subcategoryCode, $row->sequenceNo, (int) $row->assetYear,
+        );
+    }
+
+    /**
+     * True when a MANUALLY numbered asset (soft-deleted included) already uses the
+     * number this row would get. Imports are always automatic; such a row could
+     * never be inserted (`uq_assets_asset_code`) so it is rejected at staging and
+     * re-checked at promotion. Exact match, case-insensitive by the column
+     * collation. Deliberately no asset id: a manual asset's classification may lie
+     * outside the uploader's unit, so nothing about it is disclosed beyond the
+     * number (which the uploader's own row already contains).
+     */
+    public function codeTakenByManualAsset(ParsedRow $row): bool
+    {
+        $code = $this->composedCode($row);
+        if ($code === null) {
+            return false;
+        }
+
+        return DB::table('assets')
+            ->where('asset_code', $code)
+            ->where('numbering_method', NumberingMethod::Manual->value)
+            ->exists();
     }
 }

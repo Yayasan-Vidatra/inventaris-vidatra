@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Enums\AssetSource;
 use App\Import\Parsing\ParsedRow;
 use App\Import\Promotion\AssetPromoter;
+use App\Import\Validation\RowValidator;
 use App\Models\ImportRow;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -18,13 +19,12 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * what the three real statuses mean).
  *
  * `is_duplicate` is a presentation-only convenience derived from the existing
- * message codes (`duplicate_in_batch` / `duplicate_existing_asset`) — the importer
- * itself has no separate "duplicate" status; a duplicate is always also an `error`.
+ * message codes ({@see RowValidator::DUPLICATE_CODES}: `duplicate_in_batch`,
+ * `duplicate_existing_asset`, `code_taken_by_manual`) — the importer itself has no
+ * separate "duplicate" status; a duplicate is always also an `error`.
  */
 class ImportRowResource extends JsonResource
 {
-    private const DUPLICATE_CODES = ['duplicate_in_batch', 'duplicate_existing_asset'];
-
     /**
      * @return array<string, mixed>
      */
@@ -68,15 +68,15 @@ class ImportRowResource extends JsonResource
 
             // Tahap 2 — Sumber Aset. `asset_source` is what promotion would store
             // (null while an unrecognised value is still unresolved — promotion
-            // of the batch is refused until the user picks one of the six
-            // categories; it is never converted silently);
+            // of the batch is refused until the user picks one of the
+            // AssetSource categories; it is never converted silently);
             // `asset_source_raw` is the SUMBER cell verbatim; `asset_source_status`
             // is recognized | missing | unrecognized | column_absent | corrected.
             ...$this->assetSourceFields($row, $parsed),
 
             'validation_status' => $row->validation_status,
             'validation_messages' => $messages,
-            'is_duplicate' => collect($messages)->contains(fn (array $m) => in_array($m['code'], self::DUPLICATE_CODES, true)),
+            'is_duplicate' => collect($messages)->contains(fn (array $m) => in_array($m['code'], RowValidator::DUPLICATE_CODES, true)),
             'duplicate_of_asset_id' => $row->duplicate_of_asset_id,
 
             'promoted_asset_id' => $row->promoted_asset_id,

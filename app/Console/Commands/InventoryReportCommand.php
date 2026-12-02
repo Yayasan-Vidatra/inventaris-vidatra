@@ -126,9 +126,11 @@ class InventoryReportCommand extends Command
         }
         $this->line('  duplicates against existing assets: ' . count($dups['existing']));
         if ($dups['existing'] !== []) {
+            // a number held by a manually numbered asset has no id to show (never disclosed)
             $this->table(['batch', 'row', 'identity', 'existing asset id'],
-                array_map(fn ($d) => [$d['batch_id'], $d['row'], $d['identity'], $d['existing_asset_id']], $dups['existing']));
+                array_map(fn ($d) => [$d['batch_id'], $d['row'], $d['identity'], $d['existing_asset_id'] ?? '(nomor manual)'], $dups['existing']));
         }
+        $this->line('  rows flagged as duplicate (preview filter): ' . $dups['rows']);
 
         // ---------------------------------------------------------------- F
         $this->section('F. DATA QUALITY  (validation messages by code)');

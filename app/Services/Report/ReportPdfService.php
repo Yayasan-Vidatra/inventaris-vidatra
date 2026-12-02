@@ -43,7 +43,11 @@ class ReportPdfService
         'asset_source' => 'Sumber',
     ];
 
-    /** PDF colours (dompdf has no CSS variables): the light theme tokens. */
+    /**
+     * PDF colours (dompdf has no CSS variables): the light theme tokens
+     * (`--color-src-*` in resources/css/app.css). One entry per AssetSource
+     * value — {@see viewData()} looks every `by_source` bucket up here.
+     */
     public const SOURCE_COLORS = [
         'bosda' => '#2a78d6',
         'bosp' => '#eb6834',
@@ -51,6 +55,7 @@ class ReportPdfService
         'yayasan' => '#eda100',
         'lainnya' => '#e87ba4',
         'belum_diberi_keterangan' => '#9ca3af',
+        'pt_badak_ngl' => '#7d2278',
     ];
 
     public const CONDITION_COLORS = [

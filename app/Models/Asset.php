@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AssetCondition;
 use App\Enums\AssetSource;
+use App\Enums\NumberingMethod;
 use Database\Factories\AssetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -18,11 +19,18 @@ use Illuminate\Support\Collection;
  * Inventory asset — one row = one physical unit (schema_design.md §2.6, Tahap 4 B3).
  *
  * Key rules honoured here:
- *  - `asset_code` is a DB STORED GENERATED column
- *    (location.category.subcategory.sequence.year). It is NOT fillable, has no mutator,
- *    and is never assigned by application code — the database produces it.
+ *  - `asset_code` is a DB STORED GENERATED column: for an automatic asset
+ *    location.category.subcategory.sequence.year, for a manual asset its `manual_code`
+ *    ({@see NumberingMethod}). It is NOT fillable, has no mutator, and is never assigned
+ *    by application code — the database produces it.
+ *  - `numbering_method` is fixed at creation and is NOT fillable (audit F-17): only
+ *    AssetWriteService sets it, by direct assignment; the import promoter inserts it
+ *    explicitly and factories run unguarded. `manual_code` is set only for manual
+ *    assets (then `sequence_no` is NULL); it stays fillable because a revert restores
+ *    it through `fill()` (MutationRevertService), but no request payload is ever
+ *    mass-assigned with it (AssetWriteService's WRITABLE list excludes it).
  *  - `sequence_no` stays a STRING verbatim ('001', '0001', '005A', '0017B'); never cast
- *    to int (Tahap 4 B2).
+ *    to int (Tahap 4 B2). NULL for manual assets.
  *  - `quantity` is fixed at 1 (DB `CHECK (quantity = 1)`); grouped assets are unsupported.
  *  - The FK to `subcategories` is composite `(category_code, subcategory_code)`; see the
  *    `subcategory` accessor below.
@@ -39,6 +47,7 @@ use Illuminate\Support\Collection;
     'subcategory_code',
     'sequence_no',
     'asset_year',
+    'manual_code',
     'room_id',
     'room_raw_value',
     'condition',
@@ -71,6 +80,7 @@ class Asset extends Model
         'quantity' => 1,
         'is_written_off' => false,
         'asset_source' => 'belum_diberi_keterangan',
+        'numbering_method' => 'automatic',
     ];
 
     protected function casts(): array
@@ -83,9 +93,16 @@ class Asset extends Model
             'is_written_off' => 'boolean',
             'condition' => AssetCondition::class,
             'asset_source' => AssetSource::class,
+            'numbering_method' => NumberingMethod::class,
             'purchase_date' => 'date',
             'written_off_on' => 'date',
         ];
+    }
+
+    /** True when the asset's number was typed by a user (see {@see NumberingMethod::Manual}). */
+    public function isManuallyNumbered(): bool
+    {
+        return $this->numbering_method === NumberingMethod::Manual;
     }
 
     /* ------------------------------------------------------------------ relations */

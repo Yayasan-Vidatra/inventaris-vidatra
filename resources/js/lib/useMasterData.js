@@ -29,7 +29,7 @@ import { api } from './api';
  * by reading `LocationController::index()`), so the returned `locations`
  * here is filtered client-side down to the actor's own location for
  * `unit_admin` before being handed to every consumer (Inventory/Reports
- * filters, AssetForm/BatchAssetForm's location select). This is the ONE
+ * filters, AssetForm's location select). This is the ONE
  * central place that narrowing happens — every one of those pages already
  * derives its own location dropdown options straight from this hook's
  * `locations`, so this single change is what makes "unit_admin never gets

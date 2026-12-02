@@ -43,6 +43,10 @@ class AssetResource extends JsonResource
 
             'sequence_no' => $asset->sequence_no,
             'asset_year' => $asset->asset_year,
+            // metode penomoran — `asset_code` stays the number to show/search/sort;
+            // `manual_code` is non-null only for manual assets (sequence_no is then null)
+            'numbering_method' => $asset->numbering_method?->value ?? 'automatic',
+            'manual_code' => $asset->manual_code,
 
             'room' => $asset->room_id === null ? null : [
                 'id' => $asset->room_id,

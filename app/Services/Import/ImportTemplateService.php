@@ -192,7 +192,7 @@ final class ImportTemplateService
         $markValidation('M');
         $markValidation('N');
 
-        // Tahap 2 — SUMBER dropdown with the six labels. Advisory only (information
+        // Tahap 2 — SUMBER dropdown with every source label. Advisory only (information
         // style, so Excel still lets the user type something else): the importer
         // normalises the value and turns anything unrecognised into a warning the
         // user corrects in the import preview.
@@ -291,7 +291,7 @@ final class ImportTemplateService
         }
         $line(
             AssetSheetColumns::SOURCE_COL.' — '.AssetSheetColumns::SOURCE_HEADER,
-            'Kategori sumber aset: BOSDA, BOSP, BOSTK, Yayasan, Lainnya, atau "Belum diberi keterangan" '
+            'Kategori sumber aset: BOSDA, BOSP, BOSTK, Yayasan, Lainnya, "Belum diberi keterangan", atau PT Badak NGL '
             .'(lihat sheet REFERENSI). Huruf besar/kecil dan spasi berlebih tidak berpengaruh. '
             .'Jika dikosongkan, baris tetap bisa diimpor sebagai Warning dan sumber dicatat "Belum diberi keterangan". '
             .'Jika isinya tidak dikenali, baris menjadi Warning dan WAJIB dipilihkan sumbernya di halaman pratinjau impor '
@@ -397,7 +397,7 @@ final class ImportTemplateService
         }
         $row++;
 
-        // Tahap 2 — the six accepted SUMBER values (column U of the DATA sheet).
+        // Tahap 2 — every accepted SUMBER value (column U of the DATA sheet).
         $sheet->setCellValue("A{$row}", 'SUMBER (isi kolom '.AssetSheetColumns::SOURCE_COL.' di sheet DATA dengan salah satu nilai berikut)');
         $sheet->getStyle("A{$row}")->getFont()->setBold(true);
         $row++;
@@ -423,6 +423,7 @@ final class ImportTemplateService
             AssetSource::Yayasan => 'Dibiayai oleh yayasan.',
             AssetSource::Lainnya => 'Sumber lain di luar kategori di atas (jelaskan di Keterangan Sumber).',
             AssetSource::BelumDiberiKeterangan => 'Sumber belum diketahui saat pencatatan; dapat dilengkapi kemudian.',
+            AssetSource::PtBadakNgl => 'Aset yang berasal dari PT Badak NGL.',
         };
     }
 }

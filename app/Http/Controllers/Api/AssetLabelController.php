@@ -6,6 +6,7 @@ use App\Http\Requests\Api\BatchLabelAssetRequest;
 use App\Http\Requests\Api\ShowAssetLabelRequest;
 use App\Models\Asset;
 use App\Services\Label\AssetLabelPdfService;
+use App\Support\LocationScope;
 use Illuminate\Http\Response;
 
 /**
@@ -39,8 +40,18 @@ use Illuminate\Http\Response;
  */
 class AssetLabelController extends ApiController
 {
+    /**
+     * Location scope (WHERE) on top of the route's `can:assets.printLabel`
+     * (WHAT): a unit_admin may print only assets in its own location. An
+     * out-of-scope single asset is a 404, the same answer
+     * `GET /api/assets/{asset}` gives it.
+     */
     public function show(ShowAssetLabelRequest $request, Asset $asset, AssetLabelPdfService $service): Response
     {
+        if ($request->user()->cannot('view', $asset)) {
+            abort(404);
+        }
+
         $size = $request->size();
         $pdf = $service->renderSingle($asset, $size);
 
@@ -53,7 +64,15 @@ class AssetLabelController extends ApiController
         $size = $request->size();
         $mode = $request->mode();
 
-        $assetsById = Asset::query()->whereIn('id', $ids)->get(['id', 'asset_code'])->keyBy('id');
+        $assetsById = Asset::query()->whereIn('id', $ids)->get(['id', 'asset_code', 'numbering_method', 'location_code'])->keyBy('id');
+
+        // All-or-nothing, like batchUpdate/batchDestroy: one asset outside the
+        // actor's location scope rejects the whole request before any PDF is
+        // rendered (and before any public QR token is created).
+        $scope = LocationScope::for($request->user());
+        if ($assetsById->contains(fn (Asset $asset): bool => ! $scope->allows($asset->location_code))) {
+            abort(403);
+        }
 
         // Rebuild in the exact order the client submitted (BatchLabelAssetRequest
         // already guarantees every id above resolves to a non-trashed asset).

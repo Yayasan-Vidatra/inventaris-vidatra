@@ -12,11 +12,11 @@ use App\Models\User;
 use App\Services\Report\ReportPdfService;
 use Barryvdh\DomPDF\PDF as PdfDocument;
 use Carbon\CarbonImmutable;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\InteractsWithAssetFixtures;
+use Tests\Concerns\UsesMigratedTestDatabase;
 use Tests\TestCase;
 
 /**
@@ -30,7 +30,7 @@ use Tests\TestCase;
 class ReportPdfTest extends TestCase
 {
     use InteractsWithAssetFixtures;
-    use RefreshDatabase;
+    use UsesMigratedTestDatabase;
 
     private const URL = '/api/reports/inventory/pdf';
 
@@ -200,7 +200,7 @@ class ReportPdfTest extends TestCase
         $this->get(self::URL)->assertOk();
 
         $this->assertSame(
-            ['BOSDA:2:40%', 'BOSP:0:0%', 'BOSTK:0:0%', 'Yayasan:1:20%', 'Lainnya:0:0%', 'Belum diberi keterangan:2:40%'],
+            ['BOSDA:2:40%', 'BOSP:0:0%', 'BOSTK:0:0%', 'Yayasan:1:20%', 'Lainnya:0:0%', 'Belum diberi keterangan:2:40%', 'PT Badak NGL:0:0%'],
             array_map(fn ($i) => "{$i['label']}:{$i['value']}:{$i['percent']}", $this->viewData['sources']),
         );
         $this->assertSame(

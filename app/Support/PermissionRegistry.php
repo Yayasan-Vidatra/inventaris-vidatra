@@ -82,7 +82,8 @@ final class PermissionRegistry
      * abilities are wired into real routes/policies. Deliberately NOT
      * {@see FULL_INVENTORY_AND_ROOMS}: unit_admin gets every scoped
      * inventory write ability, but explicitly none of `assets.export`
-     * — that stays super_admin/admin/operator-only per Stage 6.9 R5 §2/§13.
+     * — that stays super_admin/admin/operator-only per Stage 6.9 R5 §2/§13
+     * (since reversed for own-location export — see the last paragraph).
      * (R1 originally reused FULL_INVENTORY_AND_ROOMS + rooms.manage for
      * unit_admin here, harmlessly, since none of these abilities were wired
      * to anything yet; R5 corrects it now that they are.)
@@ -100,15 +101,19 @@ final class PermissionRegistry
      *
      * Stage 6.9 R9.3 adds `roomAliases.resolve` — permanent aliases created
      * through the import room-mapping workflow only, own location only
-     * (`RoomMappingResolver`). `roomAliases.manage`, `assets.export` and
-     * `assets.printLabel` all stay excluded.
+     * (`RoomMappingResolver`). `roomAliases.manage` stays excluded.
+     *
+     * Later product decision (2026-11) adds `assets.export` and
+     * `assets.printLabel`, both own-location only: export through
+     * `FiltersAssets` (the same LocationScope WHERE as the asset list), labels
+     * through the per-asset LocationScope check in `AssetLabelController`.
      *
      * @var list<string>
      */
     private const UNIT_ADMIN_INVENTORY = [
         'assets.view', 'assets.create', 'assets.edit', 'assets.batchEdit', 'assets.delete',
         'assets.writeOff', 'assets.restore', 'assets.revert', 'assets.moveRoom',
-        'assets.import', 'assets.report',
+        'assets.import', 'assets.export', 'assets.report', 'assets.printLabel',
         'dashboard.view', 'rooms.view', 'rooms.manage',
         'roomAliases.resolve',
     ];
