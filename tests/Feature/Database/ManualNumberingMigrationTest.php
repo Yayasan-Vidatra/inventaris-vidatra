@@ -102,21 +102,25 @@ class ManualNumberingMigrationTest extends TestCase
 
     public function test_the_check_constraints_are_enforced(): void
     {
-        $invalid = [
-            'automatic without sequence' => ['numbering_method' => 'automatic', 'sequence_no' => null, 'manual_code' => null],
-            'automatic with manual_code' => ['numbering_method' => 'automatic', 'sequence_no' => '001', 'manual_code' => 'X'],
-            'manual with sequence' => ['numbering_method' => 'manual', 'sequence_no' => '001', 'manual_code' => 'X'],
-            'manual with empty code' => ['numbering_method' => 'manual', 'sequence_no' => null, 'manual_code' => ''],
-            'manual without code' => ['numbering_method' => 'manual', 'sequence_no' => null, 'manual_code' => null],
-            'empty sequence' => ['numbering_method' => 'automatic', 'sequence_no' => '', 'manual_code' => null],
+        $numbering = 'chk_assets_numbering_consistent';
+        $invalid = [ // case => [columns, the one constraint that rejects it]
+            'automatic without sequence' => [['numbering_method' => 'automatic', 'sequence_no' => null, 'manual_code' => null], $numbering],
+            'automatic with manual_code' => [['numbering_method' => 'automatic', 'sequence_no' => '001', 'manual_code' => 'X'], $numbering],
+            'manual with sequence' => [['numbering_method' => 'manual', 'sequence_no' => '001', 'manual_code' => 'X'], $numbering],
+            'manual with empty code' => [['numbering_method' => 'manual', 'sequence_no' => null, 'manual_code' => ''], $numbering],
+            'manual without code' => [['numbering_method' => 'manual', 'sequence_no' => null, 'manual_code' => null], $numbering],
+            'empty sequence' => [['numbering_method' => 'automatic', 'sequence_no' => '', 'manual_code' => null], 'chk_assets_sequence_no_not_empty'],
         ];
 
-        foreach ($invalid as $case => $columns) {
+        foreach ($invalid as $case => [$columns, $constraint]) {
             try {
                 DB::table('assets')->insert($this->assetRow($columns));
                 $this->fail("{$case} was accepted");
             } catch (QueryException $e) {
-                $this->assertStringContainsString('check', strtolower($e->getMessage()), $case);
+                // CHECK violation: MySQL 3819 "Check constraint '<name>' is violated",
+                // MariaDB 4025 "CONSTRAINT `<name>` failed for ..." — both name the constraint
+                $this->assertContains($e->errorInfo[1] ?? null, [3819, 4025], "{$case}: ".$e->getMessage());
+                $this->assertStringContainsString($constraint, $e->getMessage(), $case);
             }
         }
         $this->assertSame(0, DB::table('assets')->where('location_code', self::LOC)->count());
