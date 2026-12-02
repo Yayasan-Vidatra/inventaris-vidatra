@@ -868,7 +868,7 @@ export default function Imports() {
               <div role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-800">
                 <p className="font-medium">Promosi belum dapat dilakukan</p>
                 <p className="mt-1 text-xs">
-                  {sourcePending} baris memiliki nilai SUMBER yang tidak dikenali. Pilih salah satu dari enam
+                  {sourcePending} baris memiliki nilai SUMBER yang tidak dikenali. Pilih salah satu
                   kategori Sumber — termasuk &quot;Belum diberi keterangan&quot; bila memang belum diketahui —
                   untuk setiap baris tersebut, lalu promosikan kembali.
                 </p>

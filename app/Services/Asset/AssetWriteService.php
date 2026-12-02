@@ -3,6 +3,7 @@
 namespace App\Services\Asset;
 
 use App\Enums\MutationEventType;
+use App\Enums\NumberingMethod;
 use App\Http\Requests\Api\BatchDeleteAssetRequest;
 use App\Http\Requests\Api\BatchUpdateAssetRequest;
 use App\Models\Asset;
@@ -10,11 +11,15 @@ use App\Models\Room;
 use App\Models\User;
 use App\Support\LocationScope;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use LogicException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Throwable;
 
 /**
  * Business-critical asset lifecycle operations (Tahap 5.4 §27).
@@ -28,6 +33,12 @@ use Illuminate\Validation\ValidationException;
  *  - `sequence_no` is allocated by {@see AssetNumberGenerator} on create and is
  *    NEVER changed afterwards (§10, §19).
  *  - Soft delete / restore keep the same row, id, sequence and asset_code (§7, §23).
+ *  - Numbering method ({@see NumberingMethod}) is chosen on create and never changes.
+ *    A manual asset gets its `manual_code` (the DB copies it into `asset_code`),
+ *    `sequence_no` NULL, and never touches the generator, `lockScope()` or the
+ *    duplicate retry; a taken manual number is a 422 on `manual_code`. Batch create
+ *    is automatic only. An automatic number conflict that outlives the retry (or the
+ *    generator's skip cap) is a 409; an edit whose new code is taken is a 422.
  *  - written-off is a business status, independent of soft delete (§8).
  *
  * Stage 6.9 R5 — `batchUpdate()`/`batchSoftDelete()` authorize the COMPLETE
@@ -49,6 +60,21 @@ class AssetWriteService
         'funding_source', 'asset_source', 'detail_type', 'capacity_note', 'notes',
     ];
 
+    private const MANUAL_CODE_TAKEN = 'Nomor aset ini sudah digunakan oleh aset lain (termasuk aset di Trash).';
+
+    /**
+     * The fields an automatic asset's generated `asset_code` is built from, in
+     * form order (location.category.subcategory.sequence.year — `sequence_no` never
+     * changes on edit), each with the 422 shown on it when an edit of that field
+     * makes the code collide (audit F-13).
+     */
+    private const AUTOMATIC_CODE_FIELDS = [
+        'location_code' => 'Lokasi ini menghasilkan nomor aset yang sudah digunakan aset lain (termasuk aset di Trash).',
+        'category_code' => 'Kategori ini menghasilkan nomor aset yang sudah digunakan aset lain (termasuk aset di Trash).',
+        'subcategory_code' => 'Subkategori ini menghasilkan nomor aset yang sudah digunakan aset lain (termasuk aset di Trash).',
+        'asset_year' => 'Tahun ini menghasilkan nomor aset yang sudah digunakan aset lain (termasuk aset di Trash).',
+    ];
+
     public function __construct(
         private readonly AssetNumberGenerator $numbers,
         private readonly AssetMutationRecorder $mutations,
@@ -63,15 +89,22 @@ class AssetWriteService
     {
         $writtenOff = (bool) ($data['is_written_off'] ?? false);
 
+        if (NumberingMethod::from($data['numbering_method'] ?? NumberingMethod::Automatic->value) === NumberingMethod::Manual) {
+            return $this->createManual($data, $actor, $writtenOff);
+        }
+
         return $this->withDuplicateRetry(function () use ($data, $actor, $writtenOff): Asset {
             return DB::transaction(function () use ($data, $actor, $writtenOff): Asset {
                 $this->numbers->lockScope($data['category_code'], $data['subcategory_code']);
 
                 $asset = new Asset(Arr::only($data, self::WRITABLE));
+                $asset->numbering_method = NumberingMethod::Automatic;
+                $asset->manual_code = null;
                 $asset->sequence_no = $this->numbers->next(
                     $data['location_code'],
                     $data['category_code'],
                     $data['subcategory_code'],
+                    (int) $data['asset_year'],
                 );
                 $asset->quantity = 1;
                 $asset->is_written_off = $writtenOff;
@@ -87,6 +120,40 @@ class AssetWriteService
                 return $asset;
             });
         });
+    }
+
+    /**
+     * Manual numbering: exactly one asset whose number is the user's `manual_code`
+     * (already trimmed and validated by StoreAssetRequest). No generator, no
+     * `lockScope()`, no retry — a race on the same number is decided by
+     * `uq_assets_asset_code` and reported as a 422 on `manual_code`, never a 500.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function createManual(array $data, User $actor, bool $writtenOff): Asset
+    {
+        try {
+            return DB::transaction(function () use ($data, $actor, $writtenOff): Asset {
+                $asset = new Asset(Arr::only($data, self::WRITABLE));
+                $asset->numbering_method = NumberingMethod::Manual;
+                $asset->manual_code = $data['manual_code'];
+                $asset->sequence_no = null;
+                $asset->quantity = 1;
+                $asset->is_written_off = $writtenOff;
+                $asset->written_off_on = $writtenOff ? ($data['written_off_on'] ?? null) : null;
+                $asset->written_off_note = $writtenOff ? ($data['written_off_note'] ?? null) : null;
+                $asset->created_by = $actor->id;
+                $asset->updated_by = $actor->id;
+                $asset->save();
+                $asset->refresh();
+
+                $this->mutations->record($asset, MutationEventType::Create, null, $this->mutations->snapshot($asset), $actor);
+
+                return $asset;
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['manual_code' => [self::MANUAL_CODE_TAKEN]]);
+        }
     }
 
     /**
@@ -111,6 +178,12 @@ class AssetWriteService
      */
     public function createBatch(array $data, int $count, User $actor): Collection
     {
+        // BatchStoreAssetRequest already rejects anything but automatic (422); this is the backstop.
+        if (($data['numbering_method'] ?? NumberingMethod::Automatic->value) !== NumberingMethod::Automatic->value
+            || ($data['manual_code'] ?? null) !== null) {
+            throw new LogicException('Batch create supports automatic numbering only.');
+        }
+
         return $this->withDuplicateRetry(function () use ($data, $count, $actor): Collection {
             return DB::transaction(function () use ($data, $count, $actor): Collection {
                 $this->numbers->lockScope($data['category_code'], $data['subcategory_code']);
@@ -118,10 +191,13 @@ class AssetWriteService
                 $ids = [];
                 for ($i = 0; $i < $count; $i++) {
                     $asset = new Asset(Arr::only($data, self::WRITABLE));
+                    $asset->numbering_method = NumberingMethod::Automatic;
+                    $asset->manual_code = null;
                     $asset->sequence_no = $this->numbers->next(
                         $data['location_code'],
                         $data['category_code'],
                         $data['subcategory_code'],
+                        (int) $data['asset_year'],
                     );
                     $asset->quantity = 1;
                     $asset->is_written_off = false;
@@ -174,14 +250,77 @@ class AssetWriteService
      * arrays, not raw Eloquent dirty-tracking — `updated_by` always changes on save,
      * so comparing snapshots (which exclude it) is what keeps a true no-op silent.
      *
+     * Numbering: the method never changes. A manual asset may correct its
+     * `manual_code` (validated + trimmed by UpdateAssetRequest; recorded like any
+     * other edit, before/after in the snapshots). An automatic asset keeps the old
+     * behaviour — a classification change changes its generated `asset_code`. If the
+     * resulting `asset_code` is already taken (by any asset, trashed included) the
+     * unique index rejects it and this becomes a 422, never a 500 — on `manual_code`
+     * for a manual asset, otherwise on each number-defining field the edit changed
+     * (location / category / subcategory / year; audit F-13).
+     *
+     * Event type: a request that changes location or room is recorded as MOVE_ROOM
+     * even when it also corrects `manual_code` (both changes are in the same
+     * before/after snapshots and a revert restores both) — the existing rule,
+     * kept deliberately (audit F-08, see docs/api_convention.md §21).
+     *
      * @param  array<string, mixed>  $data  validated UpdateAssetRequest payload
      */
     public function update(Asset $asset, array $data, User $actor): Asset
+    {
+        // the number-defining values before this edit, to name the field(s) that collided
+        $original = $asset->only(array_keys(self::AUTOMATIC_CODE_FIELDS));
+
+        try {
+            return $this->performUpdate($asset, $data, $actor);
+        } catch (UniqueConstraintViolationException) {
+            $asset->refresh();
+
+            throw ValidationException::withMessages($asset->isManuallyNumbered()
+                ? ['manual_code' => [self::MANUAL_CODE_TAKEN]]
+                : $this->automaticCodeCollisionErrors($original, $data));
+        }
+    }
+
+    /**
+     * Audit F-13 — attach the collision 422 to every number-defining field this
+     * edit actually changed (location, category, subcategory and/or year), not
+     * always to the subcategory. Values are compared as the DB stores them
+     * (CHAR codes right-trimmed, the year as an integer). Falls back to the
+     * subcategory only if no change can be identified (cannot normally happen:
+     * an unchanged code cannot newly collide).
+     *
+     * @param  array<string, mixed>  $original
+     * @param  array<string, mixed>  $data
+     * @return array<string, list<string>>
+     */
+    private function automaticCodeCollisionErrors(array $original, array $data): array
+    {
+        $normalise = fn (string $field, mixed $value): string => $field === 'asset_year'
+            ? (string) (int) $value
+            : rtrim((string) $value);
+
+        $errors = [];
+        foreach (self::AUTOMATIC_CODE_FIELDS as $field => $message) {
+            if (array_key_exists($field, $data)
+                && $normalise($field, $data[$field]) !== $normalise($field, $original[$field] ?? null)) {
+                $errors[$field] = [$message];
+            }
+        }
+
+        return $errors !== [] ? $errors : ['subcategory_code' => [self::AUTOMATIC_CODE_FIELDS['subcategory_code']]];
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function performUpdate(Asset $asset, array $data, User $actor): Asset
     {
         return DB::transaction(function () use ($asset, $data, $actor): Asset {
             $before = $this->mutations->snapshot($asset);
 
             $asset->fill(Arr::only($data, self::WRITABLE));
+            if ($asset->isManuallyNumbered() && array_key_exists('manual_code', $data)) {
+                $asset->manual_code = $data['manual_code'];
+            }
             $asset->quantity = 1;
             $asset->updated_by = $actor->id;
             $asset->save();
@@ -490,6 +629,8 @@ class AssetWriteService
         for ($attempt = 1; $attempt <= $attempts; $attempt++) {
             try {
                 return $operation();
+            } catch (AssetNumberConflictException $e) {
+                $this->throwNumberConflict($e);
             } catch (QueryException $e) {
                 if (! $this->isRetryable($e)) {
                     throw $e;
@@ -499,7 +640,16 @@ class AssetWriteService
             }
         }
 
-        throw $lastException;
+        // every attempt hit a race: a conflict the client may retry, not a server error
+        $this->throwNumberConflict($lastException);
+    }
+
+    private function throwNumberConflict(?Throwable $previous): never
+    {
+        throw new ConflictHttpException(
+            'Nomor aset tidak dapat dialokasikan karena bentrok dengan aset lain. Tidak ada perubahan yang disimpan — coba lagi.',
+            $previous,
+        );
     }
 
     private function isRetryable(QueryException $e): bool

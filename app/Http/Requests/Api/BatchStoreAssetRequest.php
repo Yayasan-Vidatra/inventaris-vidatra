@@ -13,6 +13,10 @@ namespace App\Http\Requests\Api;
  * The number of records is `count`; every created asset still has `quantity = 1`
  * (one row = one physical unit — the batch is NOT `quantity = count`).
  *
+ * Numbering: a batch is automatic only (`numbering_method` must be `automatic`,
+ * which is also the default; `manual_code` is prohibited) — a manual number is
+ * one asset, created through `POST /api/assets`.
+ *
  * `count` is capped at 99 — the same "Jumlah Unit" limit the unified Tambah
  * Aset form shows, enforced here too so it holds for direct API calls (it was
  * 1000 while the separate Tambah Banyak Aset page existed).
@@ -33,6 +37,10 @@ class BatchStoreAssetRequest extends StoreAssetRequest
             'is_written_off' => ['prohibited'],
             'written_off_on' => ['prohibited'],
             'written_off_note' => ['prohibited'],
+
+            // manual numbering is single-asset only
+            'numbering_method' => ['required', 'in:automatic'],
+            'manual_code' => ['prohibited'],
         ]);
     }
 
@@ -49,6 +57,8 @@ class BatchStoreAssetRequest extends StoreAssetRequest
             'is_written_off.prohibited' => 'Batch create tidak menerima status penghapusan.',
             'written_off_on.prohibited' => 'Batch create tidak menerima status penghapusan.',
             'written_off_note.prohibited' => 'Batch create tidak menerima status penghapusan.',
+            'numbering_method.in' => 'Penomoran manual hanya untuk satu aset. Atur Jumlah Unit menjadi 1.',
+            'manual_code.prohibited' => 'Penomoran manual hanya untuk satu aset. Atur Jumlah Unit menjadi 1.',
         ]);
     }
 

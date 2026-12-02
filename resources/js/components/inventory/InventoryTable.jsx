@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 
 import { AssetSourceBadge } from '../../lib/assetSources';
+import { isManualNumbering } from '../../lib/numberingMethods';
+import ManualNumberBadge from './ManualNumberBadge';
 
 /**
  * The Inventaris result table. Seven columns (Sumber added in Tahap 2) chosen so a first-time user can recognise
@@ -147,6 +149,8 @@ export default function InventoryTable({
                     >
                       {asset.asset_code}
                     </Link>
+                    {/* metode penomoran — marker only, no filter */}
+                    {isManualNumbering(asset) && <ManualNumberBadge className="ml-1.5 align-middle" />}
                   </td>
                   <td className="px-4 py-3">
                     <span className="block font-medium text-gray-900">

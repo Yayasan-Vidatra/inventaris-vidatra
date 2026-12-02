@@ -43,6 +43,13 @@ const ROW_MESSAGES = {
     return m && `Subkategori ${m[2]} untuk kategori ${m[1]} tidak terdaftar di master subkategori.`;
   },
   missing_sequence: () => 'Nomor urut (kolom E) kosong.',
+  // metode penomoran — an exported manually numbered asset (E empty, X = Manual), from RowParser.
+  // The number is matched greedily: a manual number may itself contain brackets.
+  manual_numbered_row: (msg) => {
+    const m = String(msg).match(/asset \[(.*)\] \(column X/);
+    const code = m && m[1] !== '' ? ` ${m[1]}` : '';
+    return `Baris ini adalah aset bernomor manual${code} dari file export. Nomor manual tidak diimpor — aset bernomor manual hanya dibuat atau dikoreksi lewat formulir aset.`;
+  },
   sequence_too_long: (msg, [seq]) => seq !== undefined && `Nomor urut "${seq}" melebihi 10 karakter.`,
   invalid_year: (msg, [year]) =>
     year !== undefined ? `Tahun aset ${year} di luar rentang 1980–2100.` : 'Tahun aset tidak dapat ditentukan.',
@@ -63,6 +70,10 @@ const ROW_MESSAGES = {
     const id = String(msg).match(/asset id (\d+)/);
     return id && `Identitas aset ${identity} sudah terdaftar sebagai aset lain (ID ${id[1]}).`;
   },
+  // metode penomoran — the row's number is already a manual asset's number
+  code_taken_by_manual: (msg, [code]) =>
+    code !== undefined &&
+    `Nomor aset ${code} sudah dipakai oleh aset dengan penomoran manual. Baris ini tidak dapat diimpor dengan nomor tersebut.`,
 
   // --- RowParser
   subcategory_from_block_header: (msg, [code]) =>
@@ -83,7 +94,7 @@ const ROW_MESSAGES = {
     'Kolom SUMBER (U) kosong; sumber dicatat "Belum diberi keterangan". Anda dapat memilih sumber di kolom Sumber.',
   asset_source_unrecognized: (msg, [raw]) =>
     raw !== undefined &&
-    `Nilai SUMBER "${raw}" tidak dikenali. Wajib pilih salah satu dari enam kategori di kolom Sumber (termasuk "Belum diberi keterangan") sebelum batch dapat dipromosikan.`,
+    `Nilai SUMBER "${raw}" tidak dikenali. Wajib pilih salah satu kategori di kolom Sumber (termasuk "Belum diberi keterangan") sebelum batch dapat dipromosikan.`,
 
   // --- AssetPromoter (per-row promotion failure, "promotion failed: <detail>")
   promotion_failed: (msg) => `Gagal dipromosikan: ${promotionErrorText(String(msg).replace(/^promotion failed:\s*/, ''))}`,
@@ -100,6 +111,15 @@ export function importRowMessageText(entry) {
 
 const PROMOTION_ERRORS = [
   [/^identity already exists as asset id (\d+)$/, (m) => `identitas aset sudah terdaftar sebagai aset ID ${m[1]}.`],
+  [/^asset number is already used by a manually numbered asset$/, () => 'nomor aset sudah dipakai oleh aset dengan penomoran manual.'],
+  [
+    /^identity was registered by another asset during promotion$/,
+    () => 'identitas aset ini baru saja didaftarkan oleh aset lain saat promosi berjalan. Baris tidak diimpor; periksa data aset.',
+  ],
+  [
+    /^asset number was taken by another asset during promotion$/,
+    () => 'nomor aset ini baru saja dipakai oleh aset lain saat promosi berjalan. Baris tidak diimpor; periksa data aset.',
+  ],
   [
     /^matched room id \d+ is no longer active/,
     () => 'ruangan yang dipetakan sudah tidak aktif — aktifkan kembali ruangan tersebut, lalu promosikan lagi.',

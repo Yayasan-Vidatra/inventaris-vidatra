@@ -3,6 +3,7 @@
 namespace App\Import\Reporting;
 
 use App\Import\Parsing\ValueNormalizer;
+use App\Import\Validation\RowValidator;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -191,15 +192,31 @@ final class ImportReporter
     }
 
     /**
-     * @return array{in_batch:list<array<string,mixed>>, existing:list<array<string,mixed>>}
+     * Duplicate rows, by the same {@see RowValidator::DUPLICATE_CODES} as the
+     * preview's `status=duplicate` filter and `is_duplicate` (audit F-14).
+     *
+     *  - `in_batch`  one entry per `duplicate_in_batch` message;
+     *  - `existing`  one entry per `duplicate_existing_asset` message (with the
+     *                asset id, as before) AND per `code_taken_by_manual` message —
+     *                the number is held by a manually numbered asset, whose id is
+     *                deliberately never disclosed (`existing_asset_id` null). `reason`
+     *                tells the two apart;
+     *  - `rows`      DISTINCT rows carrying any duplicate code — exactly the count
+     *                the preview filter lists (a row can be in both lists above).
+     *
+     * @return array{in_batch:list<array<string,mixed>>, existing:list<array<string,mixed>>, rows:int}
      */
     public function duplicates(): array
     {
         $inBatch = [];
         $existing = [];
+        $rows = 0;
 
         foreach ($this->rows()->orderBy('import_batch_id')->orderBy('row_number')->get() as $r) {
             $messages = json_decode((string) $r->validation_messages, true) ?: [];
+            if (collect($messages)->contains(fn ($m) => in_array($m['code'] ?? null, RowValidator::DUPLICATE_CODES, true))) {
+                $rows++;
+            }
             foreach ($messages as $m) {
                 if ($m['code'] === 'duplicate_in_batch') {
                     $inBatch[] = [
@@ -215,12 +232,22 @@ final class ImportReporter
                         'row' => $r->row_number,
                         'identity' => $this->identityLabel($r),
                         'existing_asset_id' => $r->duplicate_of_asset_id,
+                        'reason' => 'duplicate_existing_asset',
+                    ];
+                }
+                if ($m['code'] === 'code_taken_by_manual') {
+                    $existing[] = [
+                        'batch_id' => $r->import_batch_id,
+                        'row' => $r->row_number,
+                        'identity' => $this->identityLabel($r),
+                        'existing_asset_id' => null,
+                        'reason' => 'code_taken_by_manual',
                     ];
                 }
             }
         }
 
-        return ['in_batch' => $inBatch, 'existing' => $existing];
+        return ['in_batch' => $inBatch, 'existing' => $existing, 'rows' => $rows];
     }
 
     /** @return list<array{code:string,severity:string,count:int}> */

@@ -14,6 +14,7 @@ use App\Import\Promotion\AssetPromoter;
 use App\Import\Reporting\ImportReporter;
 use App\Import\RoomMapping\RoomMappingResolver;
 use App\Import\SourceResolution\AssetSourceResolver;
+use App\Import\Validation\RowValidator;
 use App\Models\ImportBatch;
 use App\Policies\ImportBatchPolicy;
 use App\Support\LocationScope;
@@ -176,9 +177,12 @@ class ImportController extends ApiController
 
         $status = $request->status();
         if ($status === 'duplicate') {
+            // the same code list as is_duplicate and ImportReporter::duplicates()
+            // (incl. code_taken_by_manual — the row's number is held by a manual asset)
             $query->where(function ($q): void {
-                $q->whereRaw("JSON_SEARCH(validation_messages, 'one', 'duplicate_in_batch') IS NOT NULL")
-                    ->orWhereRaw("JSON_SEARCH(validation_messages, 'one', 'duplicate_existing_asset') IS NOT NULL");
+                foreach (RowValidator::DUPLICATE_CODES as $code) {
+                    $q->orWhereRaw("JSON_SEARCH(validation_messages, 'one', ?) IS NOT NULL", [$code]);
+                }
             });
         } elseif ($status === 'source_unresolved') {
             // Tahap 2 — unrecognised SUMBER without a correction (the resolver removes

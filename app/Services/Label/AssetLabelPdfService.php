@@ -34,7 +34,8 @@ use Illuminate\Support\Collection;
  *    instruction that one multi-page PDF is more practical to print.)
  *
  * Strictly READ-ONLY with respect to the asset domain: this class never writes
- * to `assets` (it only ever reads `id` / `asset_code`) and never persists a QR
+ * to `assets` (it only ever reads `id`, `asset_code` and `numbering_method` — the
+ * latter picks the manual-number layout) and never persists a QR
  * image anywhere. The one row it may cause to be written is the asset's public
  * QR token, created once on first print by {@see AssetPublicTokenService}.
  * Each QR is rendered in memory (GD, via endroid/qr-code) and embedded
@@ -131,6 +132,38 @@ class AssetLabelPdfService
      */
     private const CODE_NATURAL_CELL_WIDTH_MM = self::CODE_FONT_MAX_PT / 2.6;
 
+    /** Manual numbers only: the most rows the code box may wrap into. */
+    private const CODE_MAX_ROWS = 4;
+
+    /**
+     * Manual numbers only: a row's font size may be at most this share of the row
+     * height (pt per pt) — 1000 / (928 + 236), the reciprocal of the label font's
+     * full ascender-to-descender height ({@see MANUAL_CODE_FONT_FAMILY}, DejaVu Sans
+     * Mono Bold: Ascender 928, Descender −236 per 1000 em). The whole line box then
+     * fits the row, so a descender (g, p, y) never touches the rule below it or gets
+     * clipped by the code box (audit F-07/F-19).
+     */
+    private const CODE_ROW_FONT_HEIGHT_FACTOR = 1000 / (928 + 236);
+
+    /**
+     * Manual numbers only (audit F-06): the label font for a user-typed number. The
+     * automatic label keeps Courier (a PDF core font, Windows-1252 only — fine for
+     * its digits and dashes); a manual number may hold any Unicode text, which the
+     * core font would print as `?`. DejaVu Sans Mono is pre-installed with dompdf
+     * (vendor/dompdf/dompdf/lib/fonts, registered in installed-fonts.dist.json — no
+     * new file in this project) and is already embedded by the inventory report PDF
+     * (DejaVu Sans). License: the DejaVu fonts license (Bitstream Vera derivative;
+     * free use, embedding and redistribution). Same advance width as Courier
+     * (0.602 em), so the cell-width formula is unchanged. dompdf has no per-glyph
+     * font fallback, so a character without a glyph would print blank — which is why
+     * a manual number may only contain characters this font file really has (read
+     * from its cmap; {@see \App\Support\LabelFontGlyphs}, enforced by
+     * StoreAssetRequest and the form): Latin incl. accented/Vietnamese letters,
+     * digits, punctuation, Greek, most Cyrillic, many symbols. CJK, Hebrew, Thai
+     * letters, emoji, combining marks and right-to-left letters are rejected.
+     */
+    public const MANUAL_CODE_FONT_FAMILY = 'DejaVu Sans Mono';
+
     private const TITLE_TEXT = 'YAYASAN VIDATRA';
 
     private const TITLE_FONT_MAX_PT = 12.0;
@@ -225,6 +258,13 @@ class AssetLabelPdfService
      */
     public function codeCells(Asset $asset): array
     {
+        // Manual number (metode penomoran manual): the user's own text, one cell per
+        // character (multibyte-safe), printed exactly as typed — its dots are NOT
+        // turned into dashes, since they're part of the user's number.
+        if ($asset->isManuallyNumbered()) {
+            return mb_str_split((string) $asset->asset_code);
+        }
+
         return str_split(str_replace('.', '-', $asset->asset_code));
     }
 
@@ -394,6 +434,10 @@ class AssetLabelPdfService
     {
         $cells = $this->codeCells($asset);
 
+        if ($asset->isManuallyNumbered()) {
+            return $this->buildManualLabel($asset, $layout, $cells);
+        }
+
         // Layout revision — a cell never grows past its "natural" width just
         // because the row has room to spare (that was the old behaviour: a
         // short code's cells stretched edge-to-edge, looking disproportionate
@@ -418,6 +462,82 @@ class AssetLabelPdfService
             // different sequence_no length) still fits one row, never wraps or
             // overflows (Tahap 6.0.1 §5).
             'cellFontSizePt' => round(min(self::CODE_FONT_MAX_PT, $cellWidthMm * 2.6), 1),
+        ];
+    }
+
+    /**
+     * Manual number (up to 40 characters): the same character-cell design, but
+     * the cells may wrap onto up to {@see CODE_MAX_ROWS} rows inside the code box,
+     * so a long number is never truncated and cells never overlap. The row count
+     * is the one giving the LARGEST font — each candidate is limited both by cell
+     * width (`cellWidthMm * 2.6`, as for one row) and by row height
+     * ({@see CODE_ROW_FONT_HEIGHT_FACTOR}); ties keep fewer rows. The automatic
+     * (Yayasan) label above is untouched, and the label dimensions never change.
+     *
+     * Grid (audit F-19): all rows share ONE left edge — the full-row grid
+     * (`perRow` cells) is centered as a block, a shorter last row simply ends
+     * early — so every divider lines up across rows; each row also gets a line on
+     * both outer edges, so a space at the start or end of a row is a visible empty
+     * cell; the rule between rows spans exactly the grid width.
+     *
+     * Resulting font (DejaVu Sans Mono Bold, cap height 0.73 em vs Courier's
+     * 0.57 em) for the longest numbers: small 55×15 — up to 29 characters on one
+     * row (≥ 4.0 pt), 30–40 on two rows at ≈ 4.06 pt (cap height ≈ 1.04 mm);
+     * medium ≈ 4.7 pt and large ≈ 7.1 pt for 40 characters on two rows.
+     * Below that no layout inside the fixed label can go — so the documented
+     * recommendation (audit F-07; docs/api_convention.md §21.7) is medium or large
+     * for 20–29 characters and large for 30–40. The default size and the label
+     * dimensions stay unchanged until a real print test.
+     *
+     * @param  array<string, float>  $layout
+     * @param  array<int, string>  $cells
+     * @return array<string, mixed>
+     */
+    private function buildManualLabel(Asset $asset, array $layout, array $cells): array
+    {
+        $count = max(1, count($cells));
+        $best = null;
+
+        for ($rows = 1; $rows <= min(self::CODE_MAX_ROWS, $count); $rows++) {
+            $perRow = (int) ceil($count / $rows);
+            $cellWidthMm = min(self::CODE_NATURAL_CELL_WIDTH_MM, $layout['codeWidthMm'] / $perRow);
+            $rowHeightMm = $layout['codeHeightMm'] / $rows;
+            $fontPt = min(
+                self::CODE_FONT_MAX_PT,
+                $cellWidthMm * 2.6,
+                $rowHeightMm * self::MM_TO_PT * self::CODE_ROW_FONT_HEIGHT_FACTOR,
+            );
+
+            if ($best === null || $fontPt > $best['fontPt'] + 0.05) {
+                $best = compact('rows', 'perRow', 'cellWidthMm', 'rowHeightMm', 'fontPt');
+            }
+        }
+
+        $cellWidthMm = round($best['cellWidthMm'], 4);
+        $rowHeightMm = round($best['rowHeightMm'], 4);
+        $gridWidthMm = round($cellWidthMm * $best['perRow'], 4);
+        // one left edge for every row (the full-row grid, centered) — dividers align
+        $gridLeftMm = round(max(0, ($layout['codeWidthMm'] - $gridWidthMm) / 2), 4);
+
+        $rowsOut = [];
+        foreach (array_chunk($cells, $best['perRow']) as $index => $rowCells) {
+            $rowsOut[] = [
+                'topMm' => round($index * $rowHeightMm, 4),
+                'leftOffsetMm' => $gridLeftMm,
+                'widthMm' => round($cellWidthMm * count($rowCells), 4),
+                'cells' => $rowCells,
+            ];
+        }
+
+        return [
+            'qrDataUri' => $this->qrDataUri($this->qrTargetUrl($asset)),
+            'cells' => $cells,
+            'cellWidthMm' => $cellWidthMm,
+            'groupLeftOffsetMm' => $gridLeftMm,
+            'gridWidthMm' => $gridWidthMm,
+            'cellFontSizePt' => round($best['fontPt'], 1),
+            'rows' => $rowsOut,
+            'rowHeightMm' => $rowHeightMm,
         ];
     }
 

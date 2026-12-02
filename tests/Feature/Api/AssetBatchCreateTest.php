@@ -313,13 +313,13 @@ class AssetBatchCreateTest extends TestCase
             {
                 private int $calls = 0;
 
-                public function next(string $locationCode, string $categoryCode, string $subcategoryCode): string
+                public function next(string $locationCode, string $categoryCode, string $subcategoryCode, int $assetYear): string
                 {
                     if (++$this->calls >= 3) {
                         throw new RuntimeException('boom on asset #3');
                     }
 
-                    return parent::next($locationCode, $categoryCode, $subcategoryCode);
+                    return parent::next($locationCode, $categoryCode, $subcategoryCode, $assetYear);
                 }
             };
         });
@@ -340,13 +340,13 @@ class AssetBatchCreateTest extends TestCase
         {
             private int $calls = 0;
 
-            public function next(string $locationCode, string $categoryCode, string $subcategoryCode): string
+            public function next(string $locationCode, string $categoryCode, string $subcategoryCode, int $assetYear): string
             {
                 if (++$this->calls >= 3) {
                     throw new RuntimeException('boom on asset #3');
                 }
 
-                return parent::next($locationCode, $categoryCode, $subcategoryCode);
+                return parent::next($locationCode, $categoryCode, $subcategoryCode, $assetYear);
             }
         });
         $this->postJson('/api/assets/batch', $this->payload(['count' => 5]))->assertStatus(500);

@@ -49,6 +49,9 @@
     --color-src-yayasan: #eda100;
     --color-src-lainnya: #e87ba4;
     --color-src-belum: #9ca3af;
+    /* PT Badak NGL: plum, appended last; each pair with the six above passes CVD ΔE >= 8 and
+       normal-vision ΔE >= 15 (dataviz validator, light surface #ffffff) */
+    --color-src-badak: #7d2278;
 
     /* Kondisi — status colours */
     --color-st-baik: #0ca30c;
@@ -99,6 +102,8 @@
         --color-src-yayasan: #c98500;
         --color-src-lainnya: #d55181;
         --color-src-belum: #7c8d99;
+        /* PT Badak NGL, dark step of the same plum (validated against surface #233846) */
+        --color-src-badak: #8e3fae;
         --color-st-unknown: #7c8d99;
 
         --color-gray-50: #283f4e;

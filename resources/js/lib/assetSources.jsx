@@ -1,8 +1,9 @@
 /**
- * Sumber Aset (Tahap 2) — the six fixed asset-source categories, mirroring the
+ * Sumber Aset (Tahap 2) — the fixed asset-source categories, mirroring the
  * backend `App\Enums\AssetSource` exactly (same values, same order = the
  * database ENUM order). The stored value is the source of truth; labels are
- * display only.
+ * display only. PT Badak NGL (2026-11) is appended as the seventh category so
+ * the original six keep their order.
  *
  * `belum_diberi_keterangan` is a real, selectable category ("the source is not
  * known yet") — never an error, never a synonym of Yayasan. Nothing in the UI
@@ -19,6 +20,7 @@ export const ASSET_SOURCES = [
   { value: 'yayasan', label: 'Yayasan' },
   { value: 'lainnya', label: 'Lainnya' },
   { value: 'belum_diberi_keterangan', label: 'Belum diberi keterangan' },
+  { value: 'pt_badak_ngl', label: 'PT Badak NGL' },
 ];
 
 export const UNSPECIFIED_SOURCE = 'belum_diberi_keterangan';

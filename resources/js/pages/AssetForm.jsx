@@ -20,6 +20,16 @@ import {
 } from '../lib/assetFields';
 import { ASSET_SOURCES, FUNDING_NOTE_HINT } from '../lib/assetSources';
 import { printBatchLabels } from '../lib/labels';
+import {
+  MANUAL_CODE_MAX,
+  NUMBERING_AUTOMATIC,
+  NUMBERING_MANUAL,
+  NUMBERING_METHODS,
+  manualCodeError,
+  manualCodeLength,
+  normalizeManualCode,
+  numberingMethodLabel,
+} from '../lib/numberingMethods';
 import { useMasterData } from '../lib/useMasterData';
 
 /**
@@ -42,6 +52,13 @@ import { useMasterData } from '../lib/useMasterData';
  * endpoints; category→subcategory and location→room dependencies are enforced in the
  * UI *and* re-validated by the backend. Room/location mutation logging is entirely a
  * backend concern — this form just submits.
+ *
+ * Metode penomoran (create only): "Otomatis (Yayasan)" (default — the flow above)
+ * or "Manual" — the user types the number ("Nomor Aset Manual", required, max 40
+ * characters); Jumlah Unit is locked to 1 (never a batch) and no generator runs.
+ * Switching back to Otomatis clears the typed number. On edit the method is shown
+ * read-only; a manual asset's number may be corrected (duplicates → 422 on
+ * `manual_code`, shown under the field).
  */
 
 const EMPTY_FORM = {
@@ -62,6 +79,8 @@ const EMPTY_FORM = {
   asset_source: '',
   notes: '',
   mutation_note: '',
+  numbering_method: NUMBERING_AUTOMATIC,
+  manual_code: '',
 };
 
 /** Jumlah Unit upper bound — same as the backend's BatchStoreAssetRequest::MAX_COUNT. */
@@ -158,6 +177,8 @@ export default function AssetForm({ mode }) {
           funding_source: a.funding_source ?? '',
           asset_source: a.asset_source ?? '',
           notes: a.notes ?? '',
+          numbering_method: a.numbering_method ?? NUMBERING_AUTOMATIC,
+          manual_code: a.manual_code ?? '',
         });
         dirtyRef.current = false;
         setPhase('ready');
@@ -280,9 +301,29 @@ export default function AssetForm({ mode }) {
     setFieldErrors((e) => (e.count ? { ...e, count: undefined } : e));
   };
 
+  // create only — the method is read-only on edit
+  const setNumberingMethod = (value) => {
+    markDirty();
+    setForm((f) => ({
+      ...f,
+      numbering_method: value,
+      // back to Otomatis: the typed number is discarded
+      manual_code: value === NUMBERING_MANUAL ? f.manual_code : '',
+    }));
+    // manual numbering is always exactly one asset
+    if (value === NUMBERING_MANUAL) setUnitCount('1');
+    setFieldErrors((e) => ({ ...e, numbering_method: undefined, manual_code: undefined, count: undefined }));
+  };
+
+  const isManual = form.numbering_method === NUMBERING_MANUAL;
+  // Audit F-09 — no maxLength on the input (a browser would silently cut a pasted
+  // 45-character number to 40); the full text stays visible, with a live counter
+  // and a live error once it is too long or holds a forbidden character.
+  const manualCodeCount = isManual ? manualCodeLength(form.manual_code) : 0;
+  const manualCodeLiveError = isManual ? manualCodeError(form.manual_code, { requireValue: false }) : null;
   const unitNum = Number(unitCount);
   const unitValid = Number.isInteger(unitNum) && unitNum >= 1 && unitNum <= MAX_UNITS;
-  const isBatch = !isEdit && unitValid && unitNum > 1;
+  const isBatch = !isEdit && !isManual && unitValid && unitNum > 1;
   const locationLabel = locationOptions.find((o) => o.value === form.location_code)?.label ?? '';
   const roomLabel = form.room_id
     ? (roomOptions.find((o) => o.value === form.room_id)?.label ?? '')
@@ -296,6 +337,12 @@ export default function AssetForm({ mode }) {
       else if (!Number.isInteger(unitNum)) e.count = 'Jumlah unit harus bilangan bulat.';
       else if (unitNum < 1) e.count = 'Jumlah unit minimal 1.';
       else if (unitNum > MAX_UNITS) e.count = `Jumlah unit maksimal ${MAX_UNITS}.`;
+      else if (isManual && unitNum !== 1) e.count = 'Penomoran manual hanya untuk 1 unit.';
+    }
+    if (isManual) {
+      // same trim / code-point length / forbidden characters as the server (numberingMethods.js)
+      const codeError = manualCodeError(form.manual_code);
+      if (codeError) e.manual_code = codeError;
     }
     if (!form.location_code) e.location_code = 'Lokasi wajib dipilih.';
     if (!form.category_code) e.category_code = 'Kategori wajib dipilih.';
@@ -334,6 +381,14 @@ export default function AssetForm({ mode }) {
       notes: trimOrNull(form.notes),
     };
     if (!isEdit) p.asset_year = Number(form.asset_year);
+    // Metode penomoran — sent on create only (immutable afterwards). A manual
+    // asset's number is sent on edit only when it actually changed.
+    if (!isEdit) {
+      p.numbering_method = form.numbering_method;
+      if (isManual) p.manual_code = normalizeManualCode(form.manual_code);
+    } else if (isManual && normalizeManualCode(form.manual_code) !== (original?.manual_code ?? '')) {
+      p.manual_code = normalizeManualCode(form.manual_code);
+    }
     // Tahap 2 — create always sends the explicit choice; edit sends it only when
     // the user actually changed it, so an untouched source is never rewritten.
     if (!isEdit || form.asset_source !== (original?.asset_source ?? '')) p.asset_source = form.asset_source;
@@ -640,8 +695,12 @@ export default function AssetForm({ mode }) {
         </h1>
         <p className="mt-1 text-sm text-gray-500">
           {isEdit
-            ? 'Perbarui informasi aset. Kode aset dan tahun tidak dapat diubah.'
-            : 'Lengkapi informasi aset. Kode aset dibuat otomatis oleh sistem setelah disimpan.'}
+            ? isManual
+              ? 'Perbarui informasi aset. Metode penomoran dan tahun tidak dapat diubah; nomor aset manual dapat dikoreksi.'
+              : 'Perbarui informasi aset. Kode aset dan tahun tidak dapat diubah.'
+            : isManual
+              ? 'Lengkapi informasi aset. Nomor aset diisi manual dan tidak dibuat oleh sistem.'
+              : 'Lengkapi informasi aset. Kode aset dibuat otomatis oleh sistem setelah disimpan.'}
         </p>
       </header>
 
@@ -652,8 +711,19 @@ export default function AssetForm({ mode }) {
             {original.asset_code}
           </p>
           <p className="mt-1 text-xs text-gray-500">
-            Nomor urut {original.sequence_no} · Tahun {original.asset_year} · Kode aset mengikuti
-            klasifikasi dan tidak diubah manual.
+            {isManual ? (
+              <>
+                Metode penomoran: {numberingMethodLabel(original.numbering_method)} · Tahun{' '}
+                {original.asset_year} · Nomor tidak mengikuti klasifikasi; koreksi di kolom “Nomor
+                Aset Manual” di bawah. Metode penomoran tidak dapat diubah.
+              </>
+            ) : (
+              <>
+                Metode penomoran: {numberingMethodLabel(original.numbering_method)} · Nomor urut{' '}
+                {original.sequence_no} · Tahun {original.asset_year} · Kode aset mengikuti klasifikasi
+                dan tidak diubah manual.
+              </>
+            )}
           </p>
           {/* Foto Aset is managed on the detail page only — no upload on this form. */}
           <p className="mt-2 text-xs text-gray-500">
@@ -688,8 +758,85 @@ export default function AssetForm({ mode }) {
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <Section
           title="Identitas Aset"
-          description="Klasifikasi dan penempatan aset. Menentukan kode aset."
+          description={
+            isManual
+              ? 'Penomoran, klasifikasi, dan penempatan aset.'
+              : 'Klasifikasi dan penempatan aset. Menentukan kode aset.'
+          }
         >
+          {!isEdit && (
+            <FullWidth>
+              <fieldset>
+                <legend className="mb-1 block text-sm font-medium text-gray-700">
+                  Metode Penomoran<span className="text-red-600"> *</span>
+                </legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {NUMBERING_METHODS.map((m) => {
+                    const checked = form.numbering_method === m.value;
+                    return (
+                      <label
+                        key={m.value}
+                        className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${
+                          checked ? 'border-gray-900 bg-gray-50' : 'border-gray-300 hover:bg-gray-50'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="numbering_method"
+                          value={m.value}
+                          checked={checked}
+                          onChange={() => setNumberingMethod(m.value)}
+                          className="mt-0.5 h-3.5 w-3.5 border-gray-300 text-gray-900 focus:ring-gray-900"
+                        />
+                        <span>
+                          <span className="block font-medium text-gray-900">{m.label}</span>
+                          <span className="block text-xs text-gray-500">{m.hint}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {fieldErrors.numbering_method && (
+                  <p className="mt-1 text-xs text-red-600" role="alert">
+                    {fieldErrors.numbering_method}
+                  </p>
+                )}
+              </fieldset>
+            </FullWidth>
+          )}
+
+          {isManual && (
+            <FullWidth>
+              <Field
+                label="Nomor Aset Manual"
+                htmlFor="manual_code"
+                required
+                error={fieldErrors.manual_code ?? manualCodeLiveError}
+                hint={`Maksimal ${MANUAL_CODE_MAX} karakter. Harus unik — tidak boleh sama dengan nomor aset lain mana pun, termasuk aset di Trash. Huruf besar/kecil dan tanda aksen dianggap sama (mis. "É-1" = "e-1"). Hanya karakter yang dapat dicetak di label (huruf Latin, angka, spasi, tanda baca).`}
+              >
+                <TextInput
+                  id="manual_code"
+                  value={form.manual_code}
+                  onChange={set('manual_code')}
+                  error={fieldErrors.manual_code ?? manualCodeLiveError}
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-describedby="manual_code_count"
+                  aria-invalid={Boolean(fieldErrors.manual_code ?? manualCodeLiveError)}
+                  className={`${controlClass(fieldErrors.manual_code ?? manualCodeLiveError)} font-mono`}
+                />
+                <p
+                  id="manual_code_count"
+                  className={`mt-1 text-right text-xs tabular-nums ${
+                    manualCodeCount > MANUAL_CODE_MAX ? 'font-medium text-red-600' : 'text-gray-400'
+                  }`}
+                >
+                  {manualCodeCount}/{MANUAL_CODE_MAX} karakter
+                </p>
+              </Field>
+            </FullWidth>
+          )}
+
           <Field label="Lokasi" htmlFor="location_code" required error={fieldErrors.location_code}>
             <SelectInput
               id="location_code"
@@ -794,9 +941,11 @@ export default function AssetForm({ mode }) {
               required
               error={fieldErrors.count}
               hint={
-                isBatch
-                  ? `${unitNum} aset terpisah, masing-masing dengan nomor aset sendiri, di lokasi dan ruangan yang sama.`
-                  : `1–${MAX_UNITS}. Lebih dari 1 membuat beberapa aset identik sekaligus.`
+                isManual
+                  ? 'Penomoran manual selalu membuat tepat 1 aset.'
+                  : isBatch
+                    ? `${unitNum} aset terpisah, masing-masing dengan nomor aset sendiri, di lokasi dan ruangan yang sama.`
+                    : `1–${MAX_UNITS}. Lebih dari 1 membuat beberapa aset identik sekaligus.`
               }
             >
               <TextInput
@@ -804,11 +953,12 @@ export default function AssetForm({ mode }) {
                 type="number"
                 inputMode="numeric"
                 min={1}
-                max={MAX_UNITS}
+                max={isManual ? 1 : MAX_UNITS}
                 step={1}
-                value={unitCount}
+                value={isManual ? '1' : unitCount}
                 onChange={setUnits}
                 error={fieldErrors.count}
+                disabled={isManual}
               />
             </Field>
           )}

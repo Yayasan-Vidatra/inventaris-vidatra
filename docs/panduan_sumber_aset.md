@@ -19,6 +19,9 @@ menganalisis aset lintas unit (Inventaris, Laporan, Dashboard, dan Export Excel)
 | **Yayasan** | Dibiayai oleh yayasan. |
 | **Lainnya** | Sumber lain di luar kategori di atas. Jelaskan di **Keterangan Sumber**. |
 | **Belum diberi keterangan** | Sumbernya belum diketahui saat aset dicatat. |
+| **PT Badak NGL** | Aset yang berasal dari PT Badak NGL. |
+
+Sumber hanya menjelaskan asal aset. Pilihan sumber tidak memengaruhi nomor aset.
 
 ### "Belum diberi keterangan" bukan kesalahan
 
@@ -76,12 +79,12 @@ perubahan lama yang menyebut "Sumber Dana" kini tampil dengan label "Keterangan 
 - **Filter Sumber**: pilih satu atau beberapa sumber. Filter tersimpan di alamat
   halaman (URL), jadi tetap berlaku saat halaman dimuat ulang atau tautannya dibagikan.
 - **Urutkan**: pilih "Sumber" pada pengurutan (urutan: BOSDA, BOSP, BOSTK, Yayasan,
-  Lainnya, Belum diberi keterangan).
+  Lainnya, Belum diberi keterangan, PT Badak NGL).
 - **Export hasil saat ini**: file Excel mengikuti filter yang aktif, termasuk filter
   Sumber. Kolom **U = SUMBER** dan **V = KETERANGAN SUMBER**. Urutan dan arti kolom
   lama (A–T) tidak berubah.
 - **Laporan**: tersedia filter Sumber dan tabel **Distribusi Aset per Sumber**.
-- **Dashboard**: tabel **Aset per Sumber** menampilkan keenam kategori, termasuk yang
+- **Dashboard**: tabel **Aset per Sumber** menampilkan ketujuh kategori, termasuk yang
   berjumlah 0.
 - Semua angka per Sumber dihitung dengan aturan yang sama seperti total aset: aset di
   Sampah Aset tidak dihitung, aset write-off tetap dihitung, dan admin unit hanya
@@ -94,7 +97,9 @@ perubahan lama yang menyebut "Sumber Dana" kini tampil dengan label "Keterangan 
 Template import (unduh di halaman Import Excel) kini memiliki kolom **U — SUMBER**
 dengan pilihan dropdown. Daftar nilai yang sah juga tercantum di sheet **REFERENSI**.
 Huruf besar/kecil dan spasi berlebih tidak berpengaruh (mis. `bosda`, ` BOSDA `, dan
-`Bosda` sama-sama dikenali). "Belum diberi keterangan" boleh ditulis seperti itu.
+`Bosda` sama-sama dikenali). "Belum diberi keterangan" dan "PT Badak NGL" boleh ditulis
+seperti itu. Penulisan lain, misalnya `PT. Badak NGL` atau `Badak` saja, **tidak** dikenali
+dan harus dipilihkan sumbernya di pratinjau.
 
 ### File lama tanpa kolom SUMBER
 
@@ -153,3 +158,43 @@ Fitur ini tidak mengubah hak akses. Siapa pun yang boleh menambah atau mengedit 
 boleh mengisi atau mengubah Sumber, sesuai cakupan lokasinya. Admin unit hanya dapat
 mengubah, memfilter, dan melihat angka Sumber untuk aset di unitnya sendiri.
 Memperbaiki Sumber di pratinjau import mengikuti hak akses Import Excel yang sama.
+
+## 7. Sumber vs Metode Penomoran
+
+Sumber dan metode penomoran adalah dua hal terpisah. Setiap sumber — termasuk PT Badak NGL —
+boleh memakai salah satu metode berikut:
+
+- **Otomatis (Yayasan)** — pilihan bawaan. Nomor aset dibuat sistem dari lokasi, kategori,
+  subkategori, nomor urut, dan tahun.
+- **Manual** — Anda mengisi sendiri "Nomor Aset Manual" (maksimal 40 karakter), misalnya
+  nomor dari pihak pemberi aset. Nomor harus unik: tidak boleh sama dengan nomor aset lain mana
+  pun, termasuk aset di Trash. Huruf besar/kecil dan tanda aksen dianggap sama ("É-1" sama
+  dengan "e-1"). Penomoran manual selalu membuat tepat 1 aset (Jumlah Unit terkunci 1).
+  - Penghitung di bawah kolom menunjukkan jumlah karakter (huruf beraksen dan emoji dihitung 1).
+    Nomor yang lebih dari 40 karakter **tidak dipotong otomatis** — perpendek sendiri.
+  - Baris baru, tab, dan karakter tak terlihat (penanda arah teks, spasi lebar-nol) ditolak.
+  - Hanya karakter yang dapat dicetak di label yang diterima. Label mencetak nomor manual
+    dengan huruf DejaVu Sans Mono: huruf Latin (termasuk beraksen dan huruf Vietnam), angka,
+    spasi biasa, tanda baca, huruf Yunani dan Kiril tercetak. Huruf Tionghoa/Jepang/Korea,
+    Ibrani, Thai, Arab, emoji, tanda aksen terpisah, dan spasi khusus (mis. spasi tak-putus)
+    **ditolak**, dan pesan kesalahannya menyebutkan karakter mana yang tidak didukung.
+
+### Ukuran label untuk nomor manual panjang
+
+Ukuran label bawaan tetap **kecil**. Untuk nomor manual yang panjang, pilih ukuran saat
+mencetak label:
+
+| Panjang nomor manual | Ukuran yang disarankan |
+|---|---|
+| sampai 19 karakter | kecil, sedang, atau besar (huruf sebesar label nomor otomatis) |
+| 20–29 karakter | **sedang** atau **besar** — di label kecil hurufnya mengecil sampai ±4 pt |
+| 30–40 karakter | **besar** — nomor dicetak dua baris (±7 pt); di label kecil hanya ±4 pt dan di label sedang ±4,7 pt |
+
+Angka ukuran huruf masih hasil perhitungan; uji cetak nyata belum dilakukan.
+
+Metode penomoran dipilih saat menambah aset dan tidak dapat diubah sesudahnya. Nomor aset
+manual masih dapat dikoreksi di halaman Edit, dan koreksinya tercatat di riwayat aset. Di
+tabel Inventaris, aset bernomor manual ditandai dengan label **Manual**. Import Excel selalu
+memakai penomoran otomatis; baris yang nomornya sudah dipakai aset bernomor manual ditolak.
+Bila file export di-import kembali, baris aset bernomor manual ditolak dengan pesan "aset
+bernomor manual" — aset tersebut sudah ada di sistem dan nomor manual tidak pernah diimpor.

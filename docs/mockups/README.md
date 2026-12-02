@@ -59,6 +59,7 @@ buta warna, terang dan gelap):
 | Yayasan | `#eda100` | `#c98500` |
 | Lainnya | `#e87ba4` | `#d55181` |
 | Belum diberi keterangan | `#9ca3af` | `#7c8d99` |
+| PT Badak NGL | `#7d2278` | `#8e3fae` |
 
 **Kondisi**: warna status, sama di kedua mode. Baik `#0ca30c`, Kurang Baik `#fab219`,
 Rusak Berat `#d03b3b`, Tidak diketahui `#9ca3af` (gelap `#7c8d99`).

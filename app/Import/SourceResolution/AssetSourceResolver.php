@@ -15,7 +15,7 @@ use RuntimeException;
 
 /**
  * Tahap 2 — Sumber Aset: the import-preview correction for a staged row's
- * SUMBER value. The user picks one of the six {@see AssetSource} categories for
+ * SUMBER value. The user picks one of the {@see AssetSource} categories for
  * one or more staged rows of a batch, instead of editing the workbook and
  * re-importing it.
  *

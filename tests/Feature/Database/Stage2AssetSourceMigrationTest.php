@@ -54,6 +54,15 @@ class Stage2AssetSourceMigrationTest extends TestCase
 
     protected function tearDown(): void
     {
+        // Tests\TestCase discards the application (app = null) when its database
+        // guard refuses the connection; PHPUnit still calls tearDown() after that
+        // failed setUp(), so no Artisan, migration or query may run here then.
+        if ($this->app === null) {
+            parent::tearDown();
+
+            return;
+        }
+
         Artisan::call('migrate', ['--force' => true]); // never leave the schema rolled back
         $this->deleteOwnRows();
         parent::tearDown();
@@ -127,7 +136,7 @@ class Stage2AssetSourceMigrationTest extends TestCase
         ]);
         $this->assertSame('belum_diberi_keterangan', $asset->fresh()->asset_source->value);
 
-        // the ENUM still rejects anything outside the six values
+        // the ENUM still rejects anything outside its defined values
         $this->expectException(QueryException::class);
         DB::table('assets')->where('location_code', self::LOC)->where('sequence_no', '9811')->update(['asset_source' => 'apbd']);
     }

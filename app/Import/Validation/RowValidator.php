@@ -4,6 +4,7 @@ namespace App\Import\Validation;
 
 use App\Import\Matching\RoomMatchResult;
 use App\Import\Parsing\ParsedRow;
+use App\Import\Parsing\RowParser;
 
 /**
  * Applies the validation rules from schema_design.md §7.3 / Tahap 4 §25 to a parsed row.
@@ -18,6 +19,14 @@ use App\Import\Parsing\ParsedRow;
  */
 final class RowValidator
 {
+    /**
+     * Message codes that mark a row as a duplicate — the single list behind the
+     * preview's `status=duplicate` filter (ImportController::rows()), the
+     * `is_duplicate` flag (ImportRowResource) and ImportReporter::duplicates(), so
+     * the three can never count differently. Each is an `error`.
+     */
+    public const DUPLICATE_CODES = ['duplicate_in_batch', 'duplicate_existing_asset', 'code_taken_by_manual'];
+
     public function __construct(
         private readonly MasterData $master,
         private readonly DuplicateChecker $duplicates,
@@ -61,7 +70,10 @@ final class RowValidator
         }
 
         // --- identity: sequence_no --------------------------------------------------
-        if ($row->sequenceNo === null || trim($row->sequenceNo) === '') {
+        if ($this->hasCode($msgs, RowParser::MANUAL_NUMBERED_ROW)) {
+            // metode penomoran — RowParser already reported the specific reason (an
+            // exported manual asset); a second, generic missing_sequence would mislead
+        } elseif ($row->sequenceNo === null || trim($row->sequenceNo) === '') {
             $msgs[] = $this->m('missing_sequence', 'error', 'sequence_no', 'sequence_no (column E) is empty');
         } elseif (mb_strlen($row->sequenceNo) > 10) {
             $msgs[] = $this->m('sequence_too_long', 'error', 'sequence_no',
@@ -107,6 +119,10 @@ final class RowValidator
             $duplicateOfAssetId = $existingId;
             $msgs[] = $this->m('duplicate_existing_asset', 'error', null,
                 "business identity [{$row->identityLabel()}] already exists as asset id {$existingId}");
+        } elseif ($this->duplicates->codeTakenByManualAsset($row)) {
+            // metode penomoran — the number is held by a MANUAL asset (no asset id disclosed)
+            $msgs[] = $this->m('code_taken_by_manual', 'error', null,
+                "asset number [{$this->duplicates->composedCode($row)}] is already used by a manually numbered asset");
         }
 
         // record this row's identity for later rows in the same batch

@@ -247,7 +247,7 @@ class ReportService
 
     /**
      * Tahap 2 — distribution by `asset_source` over the SAME filtered scope (so an
-     * `asset_source[]` filter narrows it like any other): all six categories in
+     * `asset_source[]` filter narrows it like any other): all categories (seven since PT Badak NGL) in
      * enum order, zero-count ones included — the same fixed-bucket shape as the
      * dashboard ({@see DashboardService::sourceBuckets()}). The column is NOT
      * NULL, so the rows sum to `summary.total_assets`.

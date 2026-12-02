@@ -290,7 +290,7 @@ class DashboardService
     }
 
     /**
-     * Tahap 2 — active assets per {@see AssetSource}: ALL six categories, in
+     * Tahap 2 — active assets per {@see AssetSource}: ALL categories (seven since PT Badak NGL), in
      * enum order, zero-count ones included (same fixed-bucket convention as
      * `summary.by_condition`). `asset_source` is NOT NULL, so the rows always sum
      * to `summary.total_assets` (non-deleted, written-off included, same location

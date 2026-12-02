@@ -13,8 +13,9 @@ use Illuminate\Validation\Rule;
  * error) PLUS one UI-only convenience value, `duplicate` — the existing importer has
  * no separate "duplicate" status (a duplicate is an `error`-severity validation
  * message, {@see RowValidator}), so `duplicate` here filters
- * by the presence of a `duplicate_in_batch` / `duplicate_existing_asset` message
- * code rather than a different column. This does not change or add a status value
+ * by the presence of any {@see RowValidator::DUPLICATE_CODES} message code
+ * (`duplicate_in_batch` / `duplicate_existing_asset` / `code_taken_by_manual`)
+ * rather than a different column. This does not change or add a status value
  * anywhere in the importer — see `ImportController::rows()`.
  *
  * Tahap 2 — a second UI-only value, `source_unresolved`: rows whose SUMBER value

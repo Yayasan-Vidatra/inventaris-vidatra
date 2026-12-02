@@ -240,7 +240,7 @@ class AssetLifecycleTest extends TestCase
             {
                 private int $calls = 0;
 
-                public function next(string $locationCode, string $categoryCode, string $subcategoryCode): string
+                public function next(string $locationCode, string $categoryCode, string $subcategoryCode, int $assetYear): string
                 {
                     $this->calls++;
 
@@ -268,10 +268,10 @@ class AssetLifecycleTest extends TestCase
         $gen = app(AssetNumberGenerator::class);
 
         DB::transaction(function () use ($gen) {
-            $this->assertSame('001', $gen->next('ZL', 'ZC', '001'));
+            $this->assertSame('001', $gen->next('ZL', 'ZC', '001', 2025));
             // still 001 until a row is actually inserted — the caller (service) inserts
             // between allocations; this documents that next() is a pure read.
-            $this->assertSame('001', $gen->next('ZL', 'ZC', '001'));
+            $this->assertSame('001', $gen->next('ZL', 'ZC', '001', 2025));
         });
     }
 

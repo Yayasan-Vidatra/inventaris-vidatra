@@ -64,7 +64,7 @@ class AssetLabelController extends ApiController
         $size = $request->size();
         $mode = $request->mode();
 
-        $assetsById = Asset::query()->whereIn('id', $ids)->get(['id', 'asset_code', 'location_code'])->keyBy('id');
+        $assetsById = Asset::query()->whereIn('id', $ids)->get(['id', 'asset_code', 'numbering_method', 'location_code'])->keyBy('id');
 
         // All-or-nothing, like batchUpdate/batchDestroy: one asset outside the
         // actor's location scope rejects the whole request before any PDF is

@@ -10,6 +10,8 @@ import { api, ApiError } from '../lib/api';
 import { getAssetMutations } from '../lib/assetHistory';
 import { assetSourceLabel } from '../lib/assetSources';
 import { printAssetLabel } from '../lib/labels';
+import { isManualNumbering, numberingMethodLabel } from '../lib/numberingMethods';
+import ManualNumberBadge from '../components/inventory/ManualNumberBadge';
 
 /**
  * Asset Detail page — `/inventory/:assetId` (Tahap 5.8.2, lifecycle Tahap 5.8.5).
@@ -475,8 +477,9 @@ export default function AssetDetail() {
         <div className="rounded-xl border border-gray-300 bg-gray-100 px-4 py-3 text-sm">
           <p className="font-medium text-gray-900">Aset berada di Trash</p>
           <p className="mt-1 text-gray-600">
-            Record ini masih tersimpan di sistem (kode aset {asset.asset_code}, nomor urut{' '}
-            {asset.sequence_no}) dan dapat dipulihkan oleh pengguna yang memiliki akses pemulihan aset.
+            Record ini masih tersimpan di sistem (kode aset {asset.asset_code}
+            {asset.sequence_no != null ? `, nomor urut ${asset.sequence_no}` : ''}) dan dapat dipulihkan
+            oleh pengguna yang memiliki akses pemulihan aset.
             Kode aset tidak akan digunakan ulang.
           </p>
         </div>
@@ -491,6 +494,7 @@ export default function AssetDetail() {
           </h1>
           <ConditionBadge value={asset.condition} />
           <StatusBadge trashed={isTrashed} writtenOff={asset.is_written_off} />
+          {isManualNumbering(asset) && <ManualNumberBadge />}
         </div>
         <div>
           <p className="text-lg text-gray-900">{name}</p>
@@ -528,7 +532,8 @@ export default function AssetDetail() {
             )}
           </Row>
           <Row label="Tahun">{asset.asset_year}</Row>
-          <Row label="Nomor Urut">{asset.sequence_no}</Row>
+          <Row label="Metode Penomoran">{numberingMethodLabel(asset.numbering_method)}</Row>
+          {!isManualNumbering(asset) && <Row label="Nomor Urut">{asset.sequence_no}</Row>}
         </Section>
 
         <Section title="Spesifikasi">
@@ -674,8 +679,8 @@ export default function AssetDetail() {
       >
         <p>
           Pulihkan aset ini ke daftar aset aktif? Record yang sama akan aktif kembali — ID, kode
-          aset <span className="font-mono text-gray-900">{asset.asset_code}</span>, dan nomor urut
-          tetap sama.
+          aset <span className="font-mono text-gray-900">{asset.asset_code}</span>
+          {isManualNumbering(asset) ? '' : ', dan nomor urut'} tetap sama.
         </p>
       </LifecycleConfirmDialog>
     </div>

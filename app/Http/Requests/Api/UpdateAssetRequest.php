@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api;
 
 use App\Enums\AssetCondition;
 use App\Enums\AssetSource;
+use App\Enums\NumberingMethod;
 use App\Models\Asset;
 use App\Rules\SubcategoryInCategory;
 use Illuminate\Foundation\Http\FormRequest;
@@ -19,6 +20,11 @@ use Illuminate\Validation\Rule;
  *
  * `prepareForValidation()` backfills the placement keys from the current asset so
  * the composite-subcategory and room↔location rules always see a complete picture.
+ *
+ * Metode penomoran: `numbering_method` can never change (prohibited). A manual
+ * asset may correct `manual_code` (same rules as create, uniqueness ignoring the
+ * asset itself but still counting every other asset, soft-deleted included); an
+ * automatic asset may not send `manual_code` at all.
  */
 class UpdateAssetRequest extends FormRequest
 {
@@ -49,7 +55,7 @@ class UpdateAssetRequest extends FormRequest
             $backfill['asset_source'] = AssetSource::canonicalOrOriginal($this->input('asset_source'));
         }
 
-        $this->merge($backfill);
+        $this->merge([...$backfill, ...StoreAssetRequest::trimmedManualCode($this)]);
     }
 
     /**
@@ -65,6 +71,11 @@ class UpdateAssetRequest extends FormRequest
             'is_written_off' => ['prohibited'],
             'written_off_on' => ['prohibited'],
             'written_off_note' => ['prohibited'],
+
+            'numbering_method' => ['prohibited'],
+            'manual_code' => $this->isManualAsset()
+                ? ['sometimes', 'required', ...StoreAssetRequest::manualCodeRules($this->route('asset')->id)]
+                : ['prohibited'],
 
             'location_code' => ['required', 'string', Rule::exists('locations', 'code')->where('is_active', true)],
             'category_code' => ['required', 'string', Rule::exists('categories', 'code')->where('is_active', true)],
@@ -107,6 +118,16 @@ class UpdateAssetRequest extends FormRequest
             'written_off_on.prohibited' => 'Gunakan endpoint write-off / unwrite-off untuk mengubah status penghapusan.',
             'written_off_note.prohibited' => 'Gunakan endpoint write-off / unwrite-off untuk mengubah status penghapusan.',
             'asset_source.required' => 'Sumber aset tidak boleh dikosongkan.',
+            'numbering_method.prohibited' => 'Metode penomoran tidak dapat diubah setelah aset dibuat.',
+            ...StoreAssetRequest::manualCodeMessages(),
+            'manual_code.prohibited' => 'Aset ini memakai penomoran otomatis; nomornya tidak dapat diisi manual.',
         ];
+    }
+
+    private function isManualAsset(): bool
+    {
+        $asset = $this->route('asset');
+
+        return $asset instanceof Asset && $asset->numbering_method === NumberingMethod::Manual;
     }
 }

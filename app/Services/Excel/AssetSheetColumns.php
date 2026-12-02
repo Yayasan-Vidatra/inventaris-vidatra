@@ -52,7 +52,7 @@ final class AssetSheetColumns
 
     public const SOURCE_HEADER = 'SUMBER';
 
-    public const SOURCE_SUBHEADER = 'BOSDA / BOSP / BOSTK / Yayasan / Lainnya / Belum diberi keterangan';
+    public const SOURCE_SUBHEADER = 'BOSDA / BOSP / BOSTK / Yayasan / Lainnya / Belum diberi keterangan / PT Badak NGL';
 
     /**
      * Tahap 2 — export only: the free-text `funding_source` ("Keterangan Sumber")
@@ -62,6 +62,21 @@ final class AssetSheetColumns
     public const SOURCE_NOTE_COL = 'V';
 
     public const SOURCE_NOTE_HEADER = 'KETERANGAN SUMBER';
+
+    /**
+     * Metode penomoran — export only, after V: the full asset number exactly as
+     * stored (`asset_code`, automatic or manual) in W and the numbering method in X.
+     * For a manual asset B–D still hold its classification but E (sequence) is
+     * empty — its number is not built from components. The importer reads only
+     * A..V, so these columns never feed an import (import stays automatic only).
+     */
+    public const ASSET_CODE_COL = 'W';
+
+    public const ASSET_CODE_HEADER = 'NOMOR ASET';
+
+    public const NUMBERING_METHOD_COL = 'X';
+
+    public const NUMBERING_METHOD_HEADER = 'METODE PENOMORAN';
 
     public const CONDITION_SUBHEADERS = [
         'L' => 'Baik (B)',
