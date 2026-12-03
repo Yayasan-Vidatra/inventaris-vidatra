@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import PasswordInput from '../components/PasswordInput';
 import { ApiError } from '../lib/api';
+import logoUrl from '../../images/inventaris-logo-128.png';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -72,6 +73,7 @@ export default function Login() {
     <div className="flex min-h-screen items-center justify-center bg-page px-4 pt-10 pb-[72px]">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
+          <img src={logoUrl} alt="Logo Yayasan Vidatra" width="64" height="64" className="mx-auto mb-3 h-16 w-16" />
           <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Inventaris Vidatra</h1>
           <p className="mt-1 text-sm text-gray-500">Masuk untuk melanjutkan</p>
         </div>

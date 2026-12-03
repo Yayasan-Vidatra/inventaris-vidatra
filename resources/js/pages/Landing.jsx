@@ -7,6 +7,8 @@ import '@fontsource/plus-jakarta-sans/latin-600.css';
 import '@fontsource/plus-jakarta-sans/latin-700.css';
 import '@fontsource/plus-jakarta-sans/latin-800.css';
 
+import logoUrl from '../../images/inventaris-logo-128.png';
+
 /**
  * Public landing page at `/` (Desain A — "Formal & Tenang").
  *
@@ -188,13 +190,7 @@ export default function Landing() {
       <header className="border-b border-gray-200 bg-surface">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-[18px]">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#1E3A8A] text-white">
-              <LineIcon className="h-[22px] w-[22px]">
-                <path d="M3 7l9-4 9 4-9 4-9-4z" />
-                <path d="M3 7v10l9 4 9-4V7" />
-                <path d="M12 11v10" />
-              </LineIcon>
-            </div>
+            <img src={logoUrl} alt="Logo Yayasan Vidatra" width="40" height="40" className="h-10 w-10 shrink-0" />
             <div className="flex flex-col">
               <span className="text-lg font-extrabold tracking-tight">Inventaris Vidatra</span>
               <span className="text-[13px] text-gray-600">Yayasan Vidatra</span>
