@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { api, ApiError } from '../lib/api';
+import logoUrl from '../../images/inventaris-logo-128.png';
 
 /**
  * Public, read-only asset page reached by scanning a label QR (`/q/:token`).
@@ -35,7 +36,10 @@ export default function PublicAsset() {
   return (
     <div className="min-h-screen bg-page px-4 pt-10 pb-[72px] text-gray-900">
       <div className="mx-auto w-full max-w-lg">
-        <p className="mb-4 text-center text-sm font-semibold tracking-tight text-gray-500">Inventaris Vidatra</p>
+        <p className="mb-4 flex items-center justify-center gap-2 text-sm font-semibold tracking-tight text-gray-500">
+          <img src={logoUrl} alt="Logo Yayasan Vidatra" width="32" height="32" className="h-8 w-8 shrink-0" />
+          Inventaris Vidatra
+        </p>
 
         {phase === 'loading' && (
           <div className="rounded-xl border border-gray-200 bg-surface p-6 text-center text-sm text-gray-500 shadow-sm">

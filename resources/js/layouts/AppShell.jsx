@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../lib/api';
+import logoUrl from '../../images/inventaris-logo-128.png';
 
 const ROLE_LABELS = {
   admin: 'Administrator',
@@ -158,6 +159,7 @@ export default function AppShell() {
             <span className="mt-1 block h-0.5 w-5 bg-current" />
             <span className="mt-1 block h-0.5 w-5 bg-current" />
           </button>
+          <img src={logoUrl} alt="Logo Yayasan Vidatra" width="32" height="32" className="h-8 w-8 shrink-0" />
           <span className="text-base font-semibold tracking-tight">Inventaris Vidatra</span>
         </div>
 
@@ -226,7 +228,8 @@ export default function AppShell() {
               onClick={() => setSidebarOpen(false)}
             />
             <div className="absolute left-0 top-0 h-full w-64 border-r border-gray-200 bg-surface shadow-xl">
-              <div className="flex h-14 items-center border-b border-gray-200 px-4 font-semibold">
+              <div className="flex h-14 items-center gap-2 border-b border-gray-200 px-4 font-semibold">
+                <img src={logoUrl} alt="Logo Yayasan Vidatra" width="32" height="32" className="h-8 w-8 shrink-0" />
                 Inventaris Vidatra
               </div>
               <NavItems onNavigate={() => setSidebarOpen(false)} />
