@@ -17,6 +17,8 @@ export const ARRAY_FILTERS = [
   'is_written_off',
   // Tahap 2 — Sumber Aset (every AssetSource value; same param on export)
   'asset_source',
+  // `temporary` = nomor sementara from a room census, `permanent` = every other asset
+  'number_status',
 ];
 
 /**
@@ -114,4 +116,10 @@ export function emptyState() {
   const state = { ...DEFAULTS };
   for (const key of ARRAY_FILTERS) state[key] = [];
   return state;
+}
+
+/** `/inventory?…` link that opens the list with the given array filters, e.g. `{ condition: ['baik'] }`. */
+export function inventoryLink(filters = {}) {
+  const query = buildQuery({ ...emptyState(), ...filters });
+  return query ? `/inventory?${query}` : '/inventory';
 }

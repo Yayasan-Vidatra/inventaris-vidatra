@@ -42,33 +42,33 @@ export default function PublicAsset() {
         </p>
 
         {phase === 'loading' && (
-          <div className="rounded-xl border border-gray-200 bg-surface p-6 text-center text-sm text-gray-500 shadow-sm">
+          <div className="panel p-6 text-center text-sm text-gray-500">
             Memuat data aset…
           </div>
         )}
 
         {phase === 'not_found' && (
-          <div role="alert" className="rounded-xl border border-gray-200 bg-surface p-6 text-center shadow-sm">
-            <h1 className="text-lg font-semibold">Aset tidak ditemukan</h1>
+          <div role="alert" className="panel p-6 text-center">
+            <h1 className="text-xl leading-tight font-bold text-ink">Aset tidak ditemukan</h1>
             <p className="mt-1 text-sm text-gray-500">Kode QR ini tidak valid atau asetnya tidak tersedia.</p>
           </div>
         )}
 
         {phase === 'error' && (
-          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-800">
+          <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-800">
             Data aset tidak dapat dimuat saat ini. Coba lagi beberapa saat lagi.
           </div>
         )}
 
         {phase === 'ready' && asset && (
-          <article className="overflow-hidden rounded-xl border border-gray-200 bg-surface shadow-sm">
+          <article className="panel overflow-hidden">
             <header className="border-b border-gray-200 p-6">
-              <h1 className="text-xl font-semibold tracking-tight">{asset.name ?? 'Aset'}</h1>
+              <h1 className="text-[28px] leading-tight font-bold">{asset.name ?? 'Aset'}</h1>
               <p className="mt-1 font-mono text-sm text-gray-600">{asset.asset_code}</p>
               <span
                 className={[
-                  'mt-3 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium',
-                  asset.status === 'written_off' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800',
+                  'badge mt-3',
+                  asset.status === 'written_off' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700',
                 ].join(' ')}
               >
                 {asset.status_label}
@@ -83,7 +83,7 @@ export default function PublicAsset() {
                     src={photo.url}
                     alt={`Foto aset ${photo.slot}`}
                     loading="lazy"
-                    className="aspect-square w-full rounded-lg object-cover"
+                    className="aspect-square w-full rounded-xl object-cover"
                   />
                 ))}
               </div>

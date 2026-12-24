@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
+import Icon from '../Icon';
+
 /**
  * "Export Excel" trigger + a transient menu (Tahap 6.2) — not a permanent export
  * configuration panel, matching `PrintLabelMenu`'s own "no persistent selector"
@@ -69,6 +71,7 @@ export default function ExportMenu({
         aria-expanded={open}
         className={buttonClassName}
       >
+        <Icon name="download" size={16} />
         {busy ? 'Menyiapkan Excel…' : 'Export Excel'}
       </button>
 
@@ -76,7 +79,7 @@ export default function ExportMenu({
         <div
           role="menu"
           className={[
-            'absolute z-30 mt-2 w-64 overflow-hidden rounded-lg border border-gray-200 bg-surface py-1 shadow-lg',
+            'popover absolute z-30 mt-2 max-h-[70vh] w-72 overflow-y-auto p-1.5',
             align === 'right' ? 'right-0' : 'left-0',
           ].join(' ')}
         >
@@ -84,24 +87,24 @@ export default function ExportMenu({
             type="button"
             role="menuitem"
             onClick={() => pick(currentQuery)}
-            className="flex w-full flex-col items-start px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+            className="option flex w-full flex-col items-start px-3 py-2.5 text-left text-sm text-ink"
           >
-            <span className="font-medium">Export hasil saat ini</span>
-            <span className="text-xs text-gray-400">
+            <span className="font-bold">Export hasil saat ini</span>
+            <span className="text-xs text-muted">
               {hasActiveFilters ? `Sesuai filter aktif — ${currentCount} aset` : `Belum ada filter — ${currentCount} aset`}
             </span>
           </button>
 
-          <div className="my-1 border-t border-gray-100" />
+          <div className="mx-3 my-1.5 border-t border-divider" />
 
           <button
             type="button"
             role="menuitem"
             onClick={() => pick('')}
-            className="flex w-full flex-col items-start px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+            className="option flex w-full flex-col items-start px-3 py-2.5 text-left text-sm text-ink"
           >
-            <span className="font-medium">Semua Data</span>
-            <span className="text-xs text-gray-400">Mengabaikan filter yang sedang aktif</span>
+            <span className="font-bold">Semua Data</span>
+            <span className="text-xs text-muted">Mengabaikan filter yang sedang aktif</span>
           </button>
 
           {categories.map((cat) => (
@@ -110,10 +113,10 @@ export default function ExportMenu({
               type="button"
               role="menuitem"
               onClick={() => pick(`category_code[]=${cat.code}`)}
-              className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+              className="option flex w-full items-center justify-between px-3 py-2.5 text-left text-sm text-ink"
             >
               <span>{cat.name}</span>
-              <span className="text-xs text-gray-400">{cat.code}</span>
+              <span className="text-xs text-muted">{cat.code}</span>
             </button>
           ))}
         </div>

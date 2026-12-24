@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import LifecycleConfirmDialog from '../components/LifecycleConfirmDialog';
 import ResetPasswordDialog from '../components/users/ResetPasswordDialog';
 import UserFormModal from '../components/users/UserFormModal';
+import UnitBadge from '../components/UnitBadge';
 import { api, ApiError } from '../lib/api';
 import { CenteredState } from '../lib/assetFields';
 import { useMasterData } from '../lib/useMasterData';
@@ -180,13 +181,13 @@ export default function Users() {
     <div className="space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Pengguna</h1>
+          <h1 className="text-[28px] leading-tight font-bold">Pengguna</h1>
           <p className="mt-1 text-sm text-gray-500">Kelola akun dan akses pengguna aplikasi.</p>
         </div>
         <button
           type="button"
           onClick={() => setFormModal({ mode: 'create' })}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+          className="btn btn-md btn-primary"
         >
           <span aria-hidden="true" className="text-base leading-none">+</span> Tambah Pengguna
         </button>
@@ -197,8 +198,8 @@ export default function Users() {
           role="status"
           className={
             flashTone === 'error'
-              ? 'rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800'
-              : 'rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800'
+              ? 'rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800'
+              : 'rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800'
           }
         >
           {flash}
@@ -212,7 +213,7 @@ export default function Users() {
           value={qInput}
           onChange={(e) => setQInput(e.target.value)}
           placeholder="Cari nama atau email…"
-          className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 sm:w-64"
+          className="field w-full min-w-0 sm:w-64"
         />
         <select
           value={role}
@@ -220,7 +221,7 @@ export default function Users() {
             setRole(e.target.value);
             setPage(1);
           }}
-          className="rounded-lg border border-gray-300 bg-surface px-3 py-2 text-sm outline-none focus:border-gray-900"
+          className="field"
         >
           {ROLE_FILTER_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
@@ -234,7 +235,7 @@ export default function Users() {
             setStatus(e.target.value);
             setPage(1);
           }}
-          className="rounded-lg border border-gray-300 bg-surface px-3 py-2 text-sm outline-none focus:border-gray-900"
+          className="field"
         >
           {STATUS_FILTER_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
@@ -246,12 +247,12 @@ export default function Users() {
 
       {/* body */}
       {phase === 'error' ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-6 text-center">
           <p className="text-sm text-red-700">{error || 'Gagal memuat daftar pengguna.'}</p>
           <button
             type="button"
             onClick={() => setRetryKey((k) => k + 1)}
-            className="mt-3 rounded-md bg-danger px-3 py-1.5 text-sm font-medium text-white hover:bg-danger-hover"
+            className="btn btn-sm btn-danger-solid mt-3"
           >
             Coba lagi
           </button>
@@ -259,15 +260,15 @@ export default function Users() {
       ) : phase === 'loading' && result === null ? (
         <p className="text-sm text-gray-500">Memuat…</p>
       ) : users.length === 0 ? (
-        <div className="rounded-xl border border-gray-200 bg-surface px-4 py-12 text-center">
+        <div className="panel px-4 py-12 text-center">
           <p className="text-sm font-medium text-gray-700">Tidak ada pengguna yang ditemukan.</p>
           <p className="mt-1 text-sm text-gray-500">Coba ubah kata pencarian atau filter yang digunakan.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-surface">
-          <table className="w-full min-w-[720px] text-sm">
+        <div className="panel overflow-x-auto">
+          <table className="tbl min-w-[720px]">
             <thead>
-              <tr className="text-left text-xs font-medium uppercase tracking-wide text-gray-400">
+              <tr>
                 <th className="px-4 py-2.5">Nama</th>
                 <th className="px-4 py-2.5">Email</th>
                 <th className="px-4 py-2.5">Role</th>
@@ -281,7 +282,7 @@ export default function Users() {
               {users.map((u) => {
                 const isSelf = u.id === currentUser?.id;
                 return (
-                  <tr key={u.id} className="border-t border-gray-100">
+                  <tr key={u.id} className="row">
                     <td className="px-4 py-2.5 font-medium text-gray-900">
                       {u.name}
                       {isSelf && <span className="ml-1.5 text-xs font-normal text-gray-400">(Anda)</span>}
@@ -289,12 +290,12 @@ export default function Users() {
                     <td className="px-4 py-2.5 text-gray-700">{u.email}</td>
                     <td className="px-4 py-2.5 text-gray-700">{ROLE_LABELS[u.role] ?? u.role}</td>
                     <td className="px-4 py-2.5 text-gray-500">
-                      {u.location_code ? (locationNameByCode[u.location_code] ?? u.location_code) : '—'}
+                      {u.location_code ? <UnitBadge code={u.location_code} name={locationNameByCode[u.location_code]} /> : '—'}
                     </td>
                     <td className="px-4 py-2.5">
                       <span
                         className={[
-                          'inline-flex rounded-full px-2 py-0.5 text-xs font-medium',
+                          'badge',
                           u.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500',
                         ].join(' ')}
                       >
@@ -307,14 +308,14 @@ export default function Users() {
                         <button
                           type="button"
                           onClick={() => setFormModal({ mode: 'edit', user: u })}
-                          className="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:border-gray-400"
+                          className="btn btn-sm"
                         >
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => setResetTarget(u)}
-                          className="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:border-gray-400"
+                          className="btn btn-sm"
                         >
                           Reset Sandi
                         </button>
@@ -323,12 +324,12 @@ export default function Users() {
                           onClick={() => openStatusToggle(u)}
                           disabled={isSelf}
                           className={[
-                            'rounded-md border px-2.5 py-1 text-xs font-medium',
+                            'btn btn-sm',
                             isSelf
-                              ? 'cursor-not-allowed border-gray-200 text-gray-300'
+                              ? ''
                               : u.is_active
-                                ? 'border-red-300 text-red-700 hover:border-red-400'
-                                : 'border-emerald-300 text-emerald-700 hover:border-emerald-400',
+                                ? 'btn-danger'
+                                : 'btn-success',
                           ].join(' ')}
                         >
                           {u.is_active ? 'Nonaktifkan' : 'Aktifkan'}
@@ -354,7 +355,7 @@ export default function Users() {
               type="button"
               onClick={() => setPage((p) => p - 1)}
               disabled={meta.current_page <= 1}
-              className="rounded-md border border-gray-300 px-3 py-1.5 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-sm"
             >
               ‹ Sebelumnya
             </button>
@@ -362,7 +363,7 @@ export default function Users() {
               type="button"
               onClick={() => setPage((p) => p + 1)}
               disabled={meta.current_page >= meta.last_page}
-              className="rounded-md border border-gray-300 px-3 py-1.5 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-sm"
             >
               Selanjutnya ›
             </button>

@@ -88,7 +88,7 @@ export default function BatchDeleteDialog({ open, assets, onClose, onSuccess, on
         tersimpan dan dapat dipulihkan. Nomor aset yang sudah digunakan tidak akan digunakan kembali.
       </p>
 
-      <div className="rounded-lg border border-gray-200 bg-gray-50 p-2.5">
+      <div className="rounded-2xl border border-gray-200 bg-gray-50 p-2.5">
         <p className="mb-1 text-xs font-medium text-gray-700">{assets.length} aset akan dihapus:</p>
         <ul className="space-y-0.5">
           {preview.map((a) => (

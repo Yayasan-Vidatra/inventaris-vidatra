@@ -27,6 +27,7 @@ class DashboardResource extends JsonResource
             'by_category' => $this->resource['by_category'],
             'by_room' => $this->resource['by_room'],
             'by_source' => $this->resource['by_source'],
+            'insights' => $this->resource['insights'],
             'recent_mutations' => MutationLogResource::collection($this->resource['recent_mutations']),
         ];
     }

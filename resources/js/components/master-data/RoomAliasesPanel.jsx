@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import UnitBadge from '../UnitBadge';
 import LifecycleConfirmDialog from '../LifecycleConfirmDialog';
 import RoomAliasFormModal from './RoomAliasFormModal';
 import { api, ApiError } from '../../lib/api';
@@ -161,7 +162,7 @@ export default function RoomAliasesPanel() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Alias Ruangan</h2>
+          <h2 className="text-lg leading-tight font-bold text-ink">Alias Ruangan</h2>
           <p className="mt-0.5 text-sm text-gray-500">
             Petakan variasi teks ruangan dari Excel ke ruangan master.
           </p>
@@ -169,7 +170,7 @@ export default function RoomAliasesPanel() {
         <button
           type="button"
           onClick={() => setFormModal({ mode: 'create' })}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+          className="btn btn-md btn-primary"
         >
           <span aria-hidden="true" className="text-base leading-none">+</span> Tambah Alias
         </button>
@@ -180,8 +181,8 @@ export default function RoomAliasesPanel() {
           role="status"
           className={
             flashTone === 'error'
-              ? 'rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800'
-              : 'rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800'
+              ? 'rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800'
+              : 'rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800'
           }
         >
           {flash}
@@ -194,12 +195,12 @@ export default function RoomAliasesPanel() {
           value={qInput}
           onChange={(e) => setQInput(e.target.value)}
           placeholder="Cari nilai mentah…"
-          className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 sm:w-64"
+          className="field w-full min-w-0 sm:w-64"
         />
         <select
           value={locationCode}
           onChange={(e) => handleLocationFilterChange(e.target.value)}
-          className="rounded-lg border border-gray-300 bg-surface px-3 py-2 text-sm outline-none focus:border-gray-900"
+          className="field"
         >
           <option value="">Semua lokasi</option>
           {locations.map((l) => (
@@ -212,7 +213,7 @@ export default function RoomAliasesPanel() {
           value={roomId}
           onChange={(e) => setRoomId(e.target.value)}
           disabled={!locationCode}
-          className="rounded-lg border border-gray-300 bg-surface px-3 py-2 text-sm outline-none focus:border-gray-900 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400"
+          className="field"
         >
           <option value="">Semua ruangan</option>
           {roomFilterOptions.map((r) => (
@@ -224,12 +225,12 @@ export default function RoomAliasesPanel() {
       </div>
 
       {phase === 'error' ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-6 text-center">
           <p className="text-sm text-red-700">{error || 'Gagal memuat daftar alias ruangan.'}</p>
           <button
             type="button"
             onClick={() => setRetryKey((k) => k + 1)}
-            className="mt-3 rounded-md bg-danger px-3 py-1.5 text-sm font-medium text-white hover:bg-danger-hover"
+            className="btn btn-sm btn-danger-solid mt-3"
           >
             Coba lagi
           </button>
@@ -237,15 +238,15 @@ export default function RoomAliasesPanel() {
       ) : phase === 'loading' && result === null ? (
         <p className="text-sm text-gray-500">Memuat…</p>
       ) : aliases.length === 0 ? (
-        <div className="rounded-xl border border-gray-200 bg-surface px-4 py-12 text-center">
+        <div className="panel px-4 py-12 text-center">
           <p className="text-sm font-medium text-gray-700">Tidak ada alias yang ditemukan.</p>
           <p className="mt-1 text-sm text-gray-500">Coba ubah kata pencarian atau filter yang digunakan.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-surface">
-          <table className="w-full min-w-[860px] text-sm">
+        <div className="panel overflow-x-auto">
+          <table className="tbl min-w-[860px]">
             <thead>
-              <tr className="text-left text-xs font-medium uppercase tracking-wide text-gray-400">
+              <tr>
                 <th className="px-4 py-2.5">Nilai Mentah</th>
                 <th className="px-4 py-2.5">Kunci Normalisasi</th>
                 <th className="px-4 py-2.5">Lokasi</th>
@@ -257,10 +258,12 @@ export default function RoomAliasesPanel() {
             </thead>
             <tbody>
               {aliases.map((a) => (
-                <tr key={a.id} className="border-t border-gray-100">
+                <tr key={a.id} className="row">
                   <td className="px-4 py-2.5 font-medium text-gray-900">{a.raw_value}</td>
                   <td className="px-4 py-2.5 font-mono text-xs text-gray-500">{a.match_key}</td>
-                  <td className="px-4 py-2.5 text-gray-700">{a.location?.name}</td>
+                  <td>
+                    <UnitBadge code={a.location?.code} name={a.location?.name} />
+                  </td>
                   <td className="px-4 py-2.5 text-gray-700">
                     {a.room?.name}
                     {a.room?.is_active === false && (
@@ -278,7 +281,7 @@ export default function RoomAliasesPanel() {
                       <button
                         type="button"
                         onClick={() => setFormModal({ mode: 'edit', alias: a })}
-                        className="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:border-gray-400"
+                        className="btn btn-sm"
                       >
                         Edit
                       </button>
@@ -288,7 +291,7 @@ export default function RoomAliasesPanel() {
                           setDeleteError('');
                           setDeleteTarget(a);
                         }}
-                        className="rounded-md border border-red-300 px-2.5 py-1 text-xs font-medium text-red-700 hover:border-red-400"
+                        className="btn btn-sm btn-danger"
                       >
                         Hapus
                       </button>

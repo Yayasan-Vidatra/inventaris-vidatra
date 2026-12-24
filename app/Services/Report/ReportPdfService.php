@@ -95,7 +95,7 @@ class ReportPdfService
             }
         }
 
-        foreach (['subcategory_code' => 'Subkategori', 'room_id' => 'Ruangan'] as $key => $label) {
+        foreach (['subcategory_code' => 'Subkategori', 'room_id' => 'Ruangan', 'number_status' => 'Nomor'] as $key => $label) {
             $values = $this->valueLabels($key, $request);
             if ($values !== []) {
                 $used[] = "{$label}: ".implode(', ', $values);
@@ -225,6 +225,7 @@ class ReportPdfService
                 fn (AssetSource $s): string => $s->label(),
                 array_filter(AssetSource::cases(), fn (AssetSource $s): bool => in_array($s->value, $request->assetSources(), true)),
             )),
+            'number_status' => array_map(fn (string $v): string => $v === 'temporary' ? 'Nomor sementara' : 'Nomor tetap', $raw),
             'subcategory_code' => $this->subcategoryNames($request->subcategoryPairs()),
             'room_id' => $this->roomNames($request),
             default => $raw,

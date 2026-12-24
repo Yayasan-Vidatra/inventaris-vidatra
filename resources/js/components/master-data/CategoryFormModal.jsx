@@ -95,7 +95,7 @@ export default function CategoryFormModal({ open, mode, category, onClose, onSuc
             Kode Kategori
           </label>
           {isEdit ? (
-            <p className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+            <p className="rounded-2xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
               {category?.code}
             </p>
           ) : (
@@ -141,7 +141,7 @@ export default function CategoryFormModal({ open, mode, category, onClose, onSuc
                   name="category-status"
                   checked={isActive === true}
                   onChange={() => setIsActive(true)}
-                  className="h-4 w-4 border-gray-300 text-gray-900 focus:ring-gray-900"
+                  className="h-4 w-4"
                 />
                 Aktif
               </label>
@@ -151,7 +151,7 @@ export default function CategoryFormModal({ open, mode, category, onClose, onSuc
                   name="category-status"
                   checked={isActive === false}
                   onChange={() => setIsActive(false)}
-                  className="h-4 w-4 border-gray-300 text-gray-900 focus:ring-gray-900"
+                  className="h-4 w-4"
                 />
                 Nonaktif
               </label>

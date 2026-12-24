@@ -1,44 +1,69 @@
+import { Link } from 'react-router-dom';
+
 import { formatNumber } from '../../lib/chartData';
+import UnitBadge from '../UnitBadge';
 
 /**
- * Two-column "Aset per Ruangan" table body: room name (location as small text
- * underneath) · count. Used by the Dashboard (one page at a time) and the Laporan
- * (every row). The "Tanpa Ruangan" bucket has no location, so no second line.
+ * "Aset per Ruangan" table body: room · location · count. Used by the Dashboard (one page
+ * at a time, `linkTo(row)` opens the room's assets) and the Laporan (every row,
+ * `onSelect(row)` filters by the room). The "Tanpa Ruangan" bucket has no location.
  */
-export default function RoomCountTable({ rows, emptyText = 'Tidak ada ruangan yang cocok dengan filter.' }) {
-  return (
-    <table className="w-full table-fixed border-collapse text-sm text-ink">
-      <thead>
-        <tr className="text-left text-xs font-semibold text-muted">
-          <th scope="col" className="px-5 py-2.5 font-semibold">
-            RUANGAN
-          </th>
-          <th scope="col" className="w-24 px-5 py-2.5 text-right font-semibold">
-            JUMLAH
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.length === 0 ? (
-          <tr>
-            <td colSpan={2} className="border-t border-divider px-5 py-7 text-center text-muted">
-              {emptyText}
-            </td>
-          </tr>
-        ) : (
-          rows.map((row) => (
-            <tr key={row.id ?? 'roomless'}>
-              <td className="border-t border-divider px-5 py-[11px] align-top break-words">
-                {row.name}
-                {row.location_name && <span className="block pt-0.5 text-xs text-muted">{row.location_name}</span>}
-              </td>
-              <td className="border-t border-divider px-5 py-[11px] text-right align-top tabular-nums">
-                {formatNumber(row.asset_count)}
-              </td>
-            </tr>
-          ))
-        )}
-      </tbody>
-    </table>
-  );
+export default function RoomCountTable({
+    rows,
+    linkTo,
+    onSelect,
+    emptyText = 'Tidak ada ruangan yang cocok dengan filter.',
+}) {
+    const name = (row) => {
+        if (linkTo) {
+            return (
+                <Link to={linkTo(row)} className="link">
+                    {row.name}
+                </Link>
+            );
+        }
+        if (onSelect) {
+            return (
+                <button type="button" onClick={() => onSelect(row)} className="link text-left">
+                    {row.name}
+                </button>
+            );
+        }
+        return row.name;
+    };
+
+    return (
+        <table className="tbl table-fixed">
+            <thead>
+                <tr>
+                    <th scope="col">Ruangan</th>
+                    <th scope="col" className="w-28 sm:w-36">
+                        Lokasi
+                    </th>
+                    <th scope="col" className="w-20 text-right! sm:w-28">
+                        Jumlah
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.length === 0 ? (
+                    <tr>
+                        <td colSpan={3} className="py-7 text-center text-muted">
+                            {emptyText}
+                        </td>
+                    </tr>
+                ) : (
+                    rows.map((row) => (
+                        <tr key={row.id ?? 'roomless'} className={linkTo || onSelect ? 'row' : undefined}>
+                            <td className="break-words">{name(row)}</td>
+                            <td>
+                                {row.location_code && <UnitBadge code={row.location_code} name={row.location_name} />}
+                            </td>
+                            <td className="text-right font-bold tabular-nums">{formatNumber(row.asset_count)}</td>
+                        </tr>
+                    ))
+                )}
+            </tbody>
+        </table>
+    );
 }

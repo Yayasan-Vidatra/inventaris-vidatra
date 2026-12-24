@@ -74,6 +74,16 @@ class Asset extends Model
     use HasFactory, SoftDeletes;
 
     /**
+     * Marker at the start of `notes` for an asset recorded from a room census before it got
+     * its real number: the sequence in its code is provisional. There is no column for it;
+     * removing the marker (when the real number is set) makes the asset an ordinary one.
+     */
+    public const TEMPORARY_NUMBER_NOTE = 'NOMOR SEMENTARA';
+
+    /** Marker anywhere in `notes`: `asset_year` is the year of recording, not of acquisition. */
+    public const UNKNOWN_YEAR_NOTE = 'Tahun perolehan tidak diketahui';
+
+    /**
      * @var array<string, mixed>
      */
     protected $attributes = [
@@ -103,6 +113,12 @@ class Asset extends Model
     public function isManuallyNumbered(): bool
     {
         return $this->numbering_method === NumberingMethod::Manual;
+    }
+
+    /** True when the number is provisional — see {@see TEMPORARY_NUMBER_NOTE}. */
+    public function hasTemporaryNumber(): bool
+    {
+        return stripos((string) $this->notes, self::TEMPORARY_NUMBER_NOTE) === 0;
     }
 
     /* ------------------------------------------------------------------ relations */

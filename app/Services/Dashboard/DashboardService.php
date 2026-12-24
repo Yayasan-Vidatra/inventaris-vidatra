@@ -53,12 +53,15 @@ class DashboardService
         // no location query parameter on this endpoint to merge with.
         $locationCodes = LocationScope::for($user)->resolveFilterCodes([]);
 
+        $byLocation = $this->byLocation($locationCodes);
+
         return [
             'summary' => $this->summary($locationCodes),
-            'by_location' => $this->byLocation($locationCodes),
+            'by_location' => $byLocation,
             'by_category' => $this->byCategory($locationCodes),
             'by_room' => $this->byRoom($locationCodes),
             'by_source' => $this->bySource($locationCodes),
+            'insights' => $this->insights($locationCodes, $byLocation),
             'recent_mutations' => $this->recentMutations($locationCodes),
         ];
     }
@@ -326,6 +329,156 @@ class DashboardService
             'label' => $source->label(),
             'asset_count' => (int) ($counts[$source->value] ?? 0),
         ], AssetSource::cases());
+    }
+
+    /**
+     * What the Dashboard shows beyond plain counts: how complete the data is, the state
+     * of each location and category, and the acquisition years. Same asset scope as the
+     * rest of this class; five GROUP BY queries, whatever the number of assets.
+     *
+     * - `active_condition`: conditions of the assets still in use (not written off).
+     * - `quality`: how many assets have a permanent number, a stated source, a real
+     *   acquisition year and a brand, out of `summary.total_assets`.
+     * - `by_location`: only locations of `by_location` in the actor's scope, zero-asset
+     *   ones included. `top_subcategories` = the three largest.
+     * - `by_year`: assets whose year is only the year of recording
+     *   ({@see Asset::UNKNOWN_YEAR_NOTE}) are left out, they would draw a false peak.
+     *
+     * @param  ?list<string>  $locationCodes
+     * @param  list<array<string, mixed>>  $byLocation  the rows of {@see byLocation()}
+     * @return array<string, mixed>
+     */
+    private function insights(?array $locationCodes, array $byLocation): array
+    {
+        $assets = fn (): QueryBuilder => Asset::query()
+            ->when($locationCodes !== null, fn ($q) => $q->whereIn('location_code', $locationCodes))
+            ->toBase();
+
+        $temporary = Asset::TEMPORARY_NUMBER_NOTE.'%';
+        $unknownYear = '%'.Asset::UNKNOWN_YEAR_NOTE.'%';
+
+        $perLocation = $assets()
+            ->groupBy('location_code')
+            ->select('location_code')
+            ->selectRaw('COUNT(*) as asset_count')
+            ->selectRaw('COUNT(DISTINCT room_id) as room_count')
+            ->selectRaw('SUM(is_written_off = 1) as written_off')
+            ->selectRaw('SUM(room_id IS NULL) as roomless')
+            ->selectRaw("SUM(asset_source <> 'belum_diberi_keterangan') as known_source")
+            ->selectRaw("SUM(brand_model IS NOT NULL AND brand_model <> '') as with_brand")
+            ->selectRaw("SUM(COALESCE(notes, '') LIKE ?) as temporary_number", [$temporary])
+            ->selectRaw("SUM(COALESCE(notes, '') LIKE ?) as unknown_year", [$unknownYear])
+            ->selectRaw("SUM(is_written_off = 0 AND `condition` = 'baik') as baik")
+            ->selectRaw("SUM(is_written_off = 0 AND `condition` = 'kurang_baik') as kurang_baik")
+            ->selectRaw("SUM(is_written_off = 0 AND `condition` = 'rusak_berat') as rusak_berat")
+            ->selectRaw('SUM(is_written_off = 0 AND `condition` IS NULL) as `unknown`')
+            ->get()
+            ->keyBy('location_code');
+
+        $sources = $assets()
+            ->groupBy('location_code', 'asset_source')
+            ->select('location_code', 'asset_source')
+            ->selectRaw('COUNT(*) as asset_count')
+            ->get()
+            ->groupBy('location_code');
+
+        $subcategories = $assets()
+            ->join('subcategories as s', fn (JoinClause $join) => $join
+                ->on('s.category_code', '=', 'assets.category_code')
+                ->on('s.code', '=', 'assets.subcategory_code'))
+            ->groupBy('assets.location_code', 's.category_code', 's.code', 's.name')
+            ->select('assets.location_code', 's.category_code', 's.code', 's.name')
+            ->selectRaw('COUNT(*) as asset_count')
+            ->orderByDesc('asset_count')
+            ->orderBy('s.name')
+            ->get()
+            ->groupBy('location_code');
+
+        $conditions = fn (?object $row): array => [
+            'baik' => (int) ($row->baik ?? 0),
+            'kurang_baik' => (int) ($row->kurang_baik ?? 0),
+            'rusak_berat' => (int) ($row->rusak_berat ?? 0),
+            'unknown' => (int) ($row->unknown ?? 0),
+        ];
+
+        $locations = array_values(array_filter(
+            $byLocation,
+            fn (array $l): bool => $locationCodes === null || in_array($l['code'], $locationCodes, true),
+        ));
+
+        $sum = fn (string $column): int => (int) $perLocation->sum(fn (object $r): int => (int) $r->{$column});
+
+        return [
+            'active_condition' => [
+                'baik' => $sum('baik'),
+                'kurang_baik' => $sum('kurang_baik'),
+                'rusak_berat' => $sum('rusak_berat'),
+                'unknown' => $sum('unknown'),
+            ],
+            'quality' => [
+                'total_assets' => $sum('asset_count'),
+                'permanent_number' => $sum('asset_count') - $sum('temporary_number'),
+                'temporary_number' => $sum('temporary_number'),
+                'known_source' => $sum('known_source'),
+                'known_year' => $sum('asset_count') - $sum('unknown_year'),
+                'with_brand' => $sum('with_brand'),
+                'with_room' => $sum('asset_count') - $sum('roomless'),
+            ],
+            'by_location' => array_map(function (array $l) use ($perLocation, $sources, $subcategories, $conditions): array {
+                $row = $perLocation->get($l['code']);
+
+                return [
+                    'code' => $l['code'],
+                    'name' => $l['name'],
+                    'asset_count' => $l['asset_count'],
+                    'room_count' => (int) ($row->room_count ?? 0),
+                    'written_off' => (int) ($row->written_off ?? 0),
+                    'temporary_number' => (int) ($row->temporary_number ?? 0),
+                    'active_condition' => $conditions($row),
+                    'by_source' => self::sourceBuckets(
+                        ($sources->get($l['code']) ?? collect())->pluck('asset_count', 'asset_source')->all(),
+                    ),
+                    'top_subcategories' => ($subcategories->get($l['code']) ?? collect())
+                        ->take(3)
+                        ->map(fn (object $s): array => [
+                            'category_code' => $s->category_code,
+                            'code' => $s->code,
+                            'name' => $s->name,
+                            'asset_count' => (int) $s->asset_count,
+                        ])
+                        ->values()
+                        ->all(),
+                ];
+            }, $locations),
+            'by_category' => $assets()
+                ->join('categories as c', 'c.code', '=', 'assets.category_code')
+                ->groupBy('c.code', 'c.name')
+                ->select('c.code', 'c.name')
+                ->selectRaw('COUNT(*) as asset_count')
+                ->selectRaw("SUM(is_written_off = 0 AND `condition` = 'baik') as baik")
+                ->selectRaw("SUM(is_written_off = 0 AND `condition` = 'kurang_baik') as kurang_baik")
+                ->selectRaw("SUM(is_written_off = 0 AND `condition` = 'rusak_berat') as rusak_berat")
+                ->selectRaw('SUM(is_written_off = 0 AND `condition` IS NULL) as `unknown`')
+                ->orderByDesc('asset_count')
+                ->orderBy('c.code')
+                ->get()
+                ->map(fn (object $c): array => [
+                    'code' => $c->code,
+                    'name' => $c->name,
+                    'asset_count' => (int) $c->asset_count,
+                    'active_condition' => $conditions($c),
+                ])
+                ->all(),
+            'by_year' => $assets()
+                ->whereRaw("COALESCE(notes, '') NOT LIKE ?", [$unknownYear])
+                ->groupBy('asset_year')
+                ->orderBy('asset_year')
+                ->select('asset_year')
+                ->selectRaw('COUNT(*) as asset_count')
+                ->get()
+                ->map(fn (object $y): array => ['year' => (int) $y->asset_year, 'asset_count' => (int) $y->asset_count])
+                ->all(),
+        ];
     }
 
     /**

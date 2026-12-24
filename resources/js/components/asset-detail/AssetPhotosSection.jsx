@@ -42,7 +42,7 @@ function Thumbnail({ photo, onOpen, onDelete, canManage }) {
   const [failed, setFailed] = useState(false);
 
   return (
-    <li className="group relative overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
+    <li className="overflow-hidden rounded-2xl border border-border bg-gray-50">
       <button
         type="button"
         onClick={() => onOpen(photo)}
@@ -280,15 +280,12 @@ export default function AssetPhotosSection({ assetId, canManage = false, isTrash
     }
   };
 
-  const inputBtn =
-    'inline-flex items-center justify-center rounded-lg border px-3 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
-
   return (
-    <section className="overflow-hidden rounded-xl border border-gray-200 bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">
+    <section className="panel overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5 pb-1">
         <div>
-          <h2 className="text-sm font-semibold text-gray-700">Foto Aset</h2>
-          <p className="mt-0.5 text-xs text-gray-500">
+          <h2 className="text-lg leading-tight font-bold text-ink">Foto Aset</h2>
+          <p className="mt-0.5 text-[13px] text-muted">
             {phase === 'ready' ? `${photos.length} dari ${maxPhotos} foto` : `Maksimal ${maxPhotos} foto`}
           </p>
         </div>
@@ -298,7 +295,7 @@ export default function AssetPhotosSection({ assetId, canManage = false, isTrash
               type="button"
               disabled={!canAdd}
               onClick={() => cameraInput.current?.click()}
-              className={`${inputBtn} border-accent bg-accent text-accent-fg hover:bg-accent-hover`}
+              className="btn btn-md btn-primary"
             >
               Ambil Foto
             </button>
@@ -306,7 +303,7 @@ export default function AssetPhotosSection({ assetId, canManage = false, isTrash
               type="button"
               disabled={!canAdd}
               onClick={() => galleryInput.current?.click()}
-              className={`${inputBtn} border-gray-300 text-gray-700 hover:border-gray-400`}
+              className="btn btn-md"
             >
               Pilih dari Galeri
             </button>
@@ -333,15 +330,15 @@ export default function AssetPhotosSection({ assetId, canManage = false, isTrash
         )}
       </div>
 
-      <div className="space-y-3 p-4">
+      <div className="space-y-3 p-5">
         {flash && (
-          <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
+          <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
             {flash}
           </div>
         )}
 
         {canManage && !isTrashed && phase === 'ready' && full && !pending && (
-          <p className="rounded-lg border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600">
+          <p className="rounded-2xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600">
             Batas {maxPhotos} foto sudah tercapai. Untuk mengganti foto, hapus salah satu foto terlebih
             dahulu, lalu tambahkan foto baru.
           </p>
@@ -358,9 +355,9 @@ export default function AssetPhotosSection({ assetId, canManage = false, isTrash
         )}
 
         {pending && (
-          <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <div className="rounded-2xl border border-gray-200 bg-gray-50 p-3">
             <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="flex aspect-[4/3] w-full shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface ring-1 ring-gray-200 sm:w-48">
+              <div className="flex aspect-[4/3] w-full shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface ring-1 ring-border sm:w-48">
                 {pending.previewUrl ? (
                   <img src={pending.previewUrl} alt="Pratinjau foto yang akan diunggah" className="h-full w-full object-contain" />
                 ) : (
@@ -377,7 +374,7 @@ export default function AssetPhotosSection({ assetId, canManage = false, isTrash
                 {uploading && (
                   <div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
-                      <div className="h-full bg-gray-900 transition-[width]" style={{ width: `${progress}%` }} />
+                      <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${progress}%` }} />
                     </div>
                     <p className="mt-1 text-xs text-gray-500">
                       {progress < 100 ? `Mengunggah… ${progress}%` : 'Memproses di server…'}
@@ -389,7 +386,7 @@ export default function AssetPhotosSection({ assetId, canManage = false, isTrash
                     type="button"
                     onClick={doUpload}
                     disabled={uploading || full}
-                    className={`${inputBtn} border-accent bg-accent text-accent-fg hover:bg-accent-hover`}
+                    className="btn btn-md btn-primary"
                   >
                     {uploading ? 'Mengunggah…' : uploadError ? 'Coba Unggah Lagi' : 'Unggah Foto'}
                   </button>
@@ -397,7 +394,7 @@ export default function AssetPhotosSection({ assetId, canManage = false, isTrash
                     type="button"
                     onClick={cancelPending}
                     disabled={uploading}
-                    className={`${inputBtn} border-gray-300 text-gray-700 hover:border-gray-400`}
+                    className="btn btn-md"
                   >
                     Batal
                   </button>
@@ -408,7 +405,7 @@ export default function AssetPhotosSection({ assetId, canManage = false, isTrash
         )}
 
         {uploadError && (
-          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+          <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
             {uploadError}
             {pending && ' Foto yang sudah ada tidak berubah.'}
           </p>
@@ -417,13 +414,13 @@ export default function AssetPhotosSection({ assetId, canManage = false, isTrash
         {phase === 'loading' && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-hidden="true">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="aspect-[4/3] animate-pulse rounded-lg bg-gray-100" />
+              <div key={i} className="aspect-[4/3] animate-pulse rounded-2xl bg-gray-100" />
             ))}
           </div>
         )}
 
         {phase === 'error' && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-4 text-center text-sm">
+          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-4 text-center text-sm">
             <p className="text-red-700">{loadError}</p>
             <button
               type="button"
@@ -431,7 +428,7 @@ export default function AssetPhotosSection({ assetId, canManage = false, isTrash
                 setPhase('loading');
                 setReloadKey((k) => k + 1);
               }}
-              className="mt-2 rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100"
+              className="btn btn-sm btn-danger mt-2"
             >
               Coba lagi
             </button>

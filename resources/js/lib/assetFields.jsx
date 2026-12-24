@@ -30,15 +30,7 @@ export const trimOrNull = (v) => {
   return s === '' ? null : s;
 };
 
-export const controlClass = (error) =>
-  [
-    'w-full rounded-lg border px-3 py-2 text-sm outline-none transition-colors',
-    'focus:ring-1',
-    error
-      ? 'border-red-400 focus:border-red-500 focus:ring-red-500'
-      : 'border-gray-300 focus:border-gray-900 focus:ring-gray-900',
-    'disabled:bg-gray-50 disabled:text-gray-500',
-  ].join(' ');
+export const controlClass = (error) => `field w-full ${error ? 'field-error' : ''}`;
 
 export function Field({ label, htmlFor, required, error, hint, children }) {
   return (
@@ -87,8 +79,8 @@ export function SelectInput({ id, value, onChange, error, disabled, children }) 
 
 export function Section({ title, description, children }) {
   return (
-    <section className="rounded-xl border border-gray-200 bg-surface p-4 sm:p-5">
-      <h2 className="text-sm font-semibold text-gray-800">{title}</h2>
+    <section className="panel p-4 sm:p-5">
+      <h2 className="text-lg leading-tight font-bold text-ink">{title}</h2>
       {description && <p className="mt-0.5 text-xs text-gray-500">{description}</p>}
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
     </section>
@@ -103,7 +95,7 @@ export function FormSkeleton() {
       <div className="h-4 w-40 animate-pulse rounded bg-gray-100" />
       <div className="h-7 w-56 animate-pulse rounded bg-gray-100" />
       {[0, 1, 2].map((i) => (
-        <div key={i} className="rounded-xl border border-gray-200 bg-surface p-5">
+        <div key={i} className="panel p-5">
           <div className="mb-4 h-4 w-32 animate-pulse rounded bg-gray-100" />
           <div className="grid gap-4 sm:grid-cols-2">
             {[0, 1, 2, 3].map((j) => (
@@ -119,14 +111,14 @@ export function FormSkeleton() {
 export function CenteredState({ title, message, backTo, backLabel, action }) {
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="rounded-xl border border-gray-200 bg-surface px-6 py-14 text-center">
-        <h1 className="text-base font-semibold text-gray-900">{title}</h1>
+      <div className="panel px-6 py-14 text-center">
+        <h1 className="text-xl leading-tight font-bold text-ink">{title}</h1>
         <p className="mx-auto mt-1.5 max-w-sm text-sm text-gray-500">{message}</p>
         {action}
         {backTo && (
           <Link
             to={backTo}
-            className="mt-4 inline-block rounded-md border border-gray-300 px-3.5 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
+            className="btn btn-md mt-4"
           >
             {backLabel}
           </Link>

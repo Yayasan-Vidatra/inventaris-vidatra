@@ -589,7 +589,7 @@ export default function AssetForm({ mode }) {
           <span aria-hidden="true">←</span> Kembali ke Inventaris
         </Link>
 
-        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-5">
+        <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
           <h1 className="text-base font-semibold text-emerald-900">
             {batchResult.count} aset berhasil dibuat
           </h1>
@@ -605,7 +605,7 @@ export default function AssetForm({ mode }) {
           </p>
         </div>
 
-        <dl className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-surface">
+        <dl className="panel divide-y divide-gray-100 overflow-hidden">
           {batchResult.summary.map(([k, v]) => (
             <div key={k} className="grid grid-cols-1 gap-0.5 px-4 py-3 sm:grid-cols-3 sm:gap-4">
               <dt className="text-sm text-gray-500">{k}</dt>
@@ -615,8 +615,8 @@ export default function AssetForm({ mode }) {
         </dl>
 
         {assets.length > 0 && (
-          <div className="rounded-xl border border-gray-200 bg-surface p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+          <div className="panel p-4">
+            <p className="text-[13px] font-bold text-muted">
               Nomor aset yang dibuat ({assets.length})
             </p>
             {/* every code, never truncated — scrolls when long */}
@@ -637,7 +637,7 @@ export default function AssetForm({ mode }) {
         )}
 
         {labelError && (
-          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {labelError}
           </div>
         )}
@@ -646,7 +646,7 @@ export default function AssetForm({ mode }) {
           <button
             type="button"
             onClick={resetForAnother}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:border-gray-400"
+            className="btn btn-md"
           >
             Tambah aset lain
           </button>
@@ -658,12 +658,12 @@ export default function AssetForm({ mode }) {
               showModeSelector
               selectionCount={assets.length}
               label="Cetak Label Batch Ini"
-              buttonClassName="w-full rounded-lg border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:border-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
+              buttonClassName="btn btn-md w-full"
             />
           )}
           <Link
             to={batchResult.filterLink}
-            className="rounded-lg bg-accent px-4 py-2 text-center text-sm font-medium text-accent-fg hover:bg-accent-hover"
+            className="btn btn-md btn-primary"
           >
             Lihat di Inventaris
           </Link>
@@ -684,13 +684,13 @@ export default function AssetForm({ mode }) {
     <div className="mx-auto max-w-3xl space-y-5 pb-4">
       <Link
         to={cancelTo}
-        className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-gray-600 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+        className="link inline-flex items-center gap-1.5 text-sm"
       >
         <span aria-hidden="true">←</span> {isEdit ? 'Kembali ke detail aset' : 'Kembali ke Inventaris'}
       </Link>
 
       <header>
-        <h1 className="text-xl font-semibold tracking-tight">
+        <h1 className="text-[28px] leading-tight font-bold">
           {isEdit ? 'Edit Aset' : 'Tambah Aset'}
         </h1>
         <p className="mt-1 text-sm text-gray-500">
@@ -705,8 +705,8 @@ export default function AssetForm({ mode }) {
       </header>
 
       {isEdit && original && (
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Kode Aset</p>
+        <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
+          <p className="text-[13px] font-bold text-muted">Kode Aset</p>
           <p className="mt-0.5 font-mono text-base font-semibold break-all text-gray-900">
             {original.asset_code}
           </p>
@@ -743,14 +743,14 @@ export default function AssetForm({ mode }) {
       {generalError && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
         >
           {generalError}
         </div>
       )}
 
       {md.ready && md.locations.length === 0 && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           Gagal memuat data master (lokasi/kategori). Muat ulang halaman lalu coba lagi.
         </div>
       )}
@@ -776,8 +776,8 @@ export default function AssetForm({ mode }) {
                     return (
                       <label
                         key={m.value}
-                        className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${
-                          checked ? 'border-gray-900 bg-gray-50' : 'border-gray-300 hover:bg-gray-50'
+                        className={`flex cursor-pointer items-start gap-2 option rounded-xl border px-3.5 py-2.5 text-sm ${
+                          checked ? 'border-accent bg-selected' : 'border-field-border'
                         }`}
                       >
                         <input
@@ -786,7 +786,7 @@ export default function AssetForm({ mode }) {
                           value={m.value}
                           checked={checked}
                           onChange={() => setNumberingMethod(m.value)}
-                          className="mt-0.5 h-3.5 w-3.5 border-gray-300 text-gray-900 focus:ring-gray-900"
+                          className="mt-0.5 h-3.5 w-3.5"
                         />
                         <span>
                           <span className="block font-medium text-gray-900">{m.label}</span>
@@ -927,7 +927,7 @@ export default function AssetForm({ mode }) {
           </Field>
 
           <FullWidth>
-            <div className="rounded-lg bg-gray-50 px-3 py-2 text-sm">
+            <div className="rounded-2xl bg-gray-50 px-3 py-2 text-sm">
               <span className="text-gray-500">Nama aset: </span>
               <span className="font-medium text-gray-900">{assetName || '—'}</span>
               <span className="ml-1 text-xs text-gray-400">(mengikuti subkategori)</span>
@@ -1163,8 +1163,8 @@ export default function AssetForm({ mode }) {
             role={confirming ? 'alert' : undefined}
             className={
               confirming
-                ? 'rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900'
-                : 'rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700'
+                ? 'rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900'
+                : 'rounded-2xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700'
             }
           >
             <p className="font-semibold">
@@ -1196,7 +1196,7 @@ export default function AssetForm({ mode }) {
                     close the confirmation it belongs to. */}
                 <label
                   htmlFor="batch_ack"
-                  className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg border border-amber-300 bg-surface px-3 py-2.5 text-gray-900"
+                  className="mt-3 flex cursor-pointer items-start gap-2 rounded-xl border border-amber-300 bg-surface px-3 py-2.5 text-gray-900"
                 >
                   <input
                     id="batch_ack"
@@ -1204,7 +1204,7 @@ export default function AssetForm({ mode }) {
                     checked={acknowledged}
                     onChange={(e) => setAcknowledged(e.target.checked)}
                     disabled={submitting}
-                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+                    className="mt-0.5 h-4 w-4 shrink-0"
                   />
                   <span>
                     Saya memahami bahwa sistem akan membuat {unitNum} aset individual dengan nomor
@@ -1223,14 +1223,14 @@ export default function AssetForm({ mode }) {
               type="button"
               onClick={closeConfirm}
               disabled={submitting}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn btn-md"
             >
               Ubah Isian
             </button>
           ) : (
             <Link
               to={cancelTo}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
+              className="btn btn-md"
             >
               Batal
             </Link>
@@ -1245,7 +1245,7 @@ export default function AssetForm({ mode }) {
             type={confirming ? 'button' : 'submit'}
             onClick={confirming ? runSubmit : undefined}
             disabled={submitting || (confirming && !acknowledged)}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn btn-md btn-primary"
           >
             {submitting ? (isBatch ? `Membuat ${unitNum} aset…` : 'Menyimpan…') : submitLabel}
           </button>

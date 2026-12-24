@@ -141,13 +141,13 @@ export default function SubcategoriesPanel() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Subkategori</h2>
+          <h2 className="text-lg leading-tight font-bold text-ink">Subkategori</h2>
           <p className="mt-0.5 text-sm text-gray-500">Kelola master subkategori per kategori.</p>
         </div>
         <button
           type="button"
           onClick={() => setFormModal({ mode: 'create' })}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+          className="btn btn-md btn-primary"
         >
           <span aria-hidden="true" className="text-base leading-none">+</span> Tambah Subkategori
         </button>
@@ -158,8 +158,8 @@ export default function SubcategoriesPanel() {
           role="status"
           className={
             flashTone === 'error'
-              ? 'rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800'
-              : 'rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800'
+              ? 'rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800'
+              : 'rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800'
           }
         >
           {flash}
@@ -172,12 +172,12 @@ export default function SubcategoriesPanel() {
           value={qInput}
           onChange={(e) => setQInput(e.target.value)}
           placeholder="Cari kode atau nama…"
-          className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 sm:w-64"
+          className="field w-full min-w-0 sm:w-64"
         />
         <select
           value={categoryCode}
           onChange={(e) => setCategoryCode(e.target.value)}
-          className="rounded-lg border border-gray-300 bg-surface px-3 py-2 text-sm outline-none focus:border-gray-900"
+          className="field"
         >
           <option value="">Semua kategori</option>
           {categories.map((c) => (
@@ -190,12 +190,12 @@ export default function SubcategoriesPanel() {
       </div>
 
       {phase === 'error' ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-6 text-center">
           <p className="text-sm text-red-700">{error || 'Gagal memuat daftar subkategori.'}</p>
           <button
             type="button"
             onClick={() => setRetryKey((k) => k + 1)}
-            className="mt-3 rounded-md bg-danger px-3 py-1.5 text-sm font-medium text-white hover:bg-danger-hover"
+            className="btn btn-sm btn-danger-solid mt-3"
           >
             Coba lagi
           </button>
@@ -203,15 +203,15 @@ export default function SubcategoriesPanel() {
       ) : phase === 'loading' && result === null ? (
         <p className="text-sm text-gray-500">Memuat…</p>
       ) : subcategories.length === 0 ? (
-        <div className="rounded-xl border border-gray-200 bg-surface px-4 py-12 text-center">
+        <div className="panel px-4 py-12 text-center">
           <p className="text-sm font-medium text-gray-700">Tidak ada subkategori yang ditemukan.</p>
           <p className="mt-1 text-sm text-gray-500">Coba ubah kata pencarian atau filter kategori.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-surface">
-          <table className="w-full min-w-[760px] text-sm">
+        <div className="panel overflow-x-auto">
+          <table className="tbl min-w-[760px]">
             <thead>
-              <tr className="text-left text-xs font-medium uppercase tracking-wide text-gray-400">
+              <tr>
                 <th className="px-4 py-2.5">Kategori</th>
                 <th className="px-4 py-2.5">Kode</th>
                 <th className="px-4 py-2.5">Nama Subkategori</th>
@@ -222,7 +222,7 @@ export default function SubcategoriesPanel() {
             </thead>
             <tbody>
               {subcategories.map((s) => (
-                <tr key={s.id} className="border-t border-gray-100">
+                <tr key={s.id} className="row">
                   <td className="px-4 py-2.5 text-gray-700">{s.category?.name}</td>
                   <td className="px-4 py-2.5 font-mono text-xs text-gray-500">{s.code}</td>
                   <td className="px-4 py-2.5 font-medium text-gray-900">{s.name}</td>
@@ -230,7 +230,7 @@ export default function SubcategoriesPanel() {
                   <td className="px-4 py-2.5">
                     <span
                       className={[
-                        'inline-flex rounded-full px-2 py-0.5 text-xs font-medium',
+                        'badge',
                         s.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500',
                       ].join(' ')}
                     >
@@ -242,7 +242,7 @@ export default function SubcategoriesPanel() {
                       <button
                         type="button"
                         onClick={() => setFormModal({ mode: 'edit', subcategory: s })}
-                        className="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:border-gray-400"
+                        className="btn btn-sm"
                       >
                         Edit
                       </button>
@@ -250,10 +250,10 @@ export default function SubcategoriesPanel() {
                         type="button"
                         onClick={() => openStatusToggle(s)}
                         className={[
-                          'rounded-md border px-2.5 py-1 text-xs font-medium',
+                          'btn btn-sm',
                           s.is_active
-                            ? 'border-red-300 text-red-700 hover:border-red-400'
-                            : 'border-emerald-300 text-emerald-700 hover:border-emerald-400',
+                            ? 'btn-danger'
+                            : 'btn-success',
                         ].join(' ')}
                       >
                         {s.is_active ? 'Nonaktifkan' : 'Aktifkan'}

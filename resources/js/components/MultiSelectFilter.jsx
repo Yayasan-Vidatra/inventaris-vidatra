@@ -1,5 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+import Icon from './Icon';
+
 /** Preferred panel width; shrinks to fit narrow viewports. */
 const PANEL_WIDTH = 288;
 /** Gap kept between the panel and the viewport edges. */
@@ -148,85 +150,72 @@ export default function MultiSelectFilter({
         aria-expanded={open}
         aria-controls={listId}
         className={[
-          'flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm transition-colors sm:w-auto',
-          disabled
-            ? 'cursor-not-allowed border-gray-200 bg-gray-50 text-gray-400'
-            : active
-              ? 'border-accent bg-accent text-accent-fg hover:bg-accent-hover'
-              : 'border-gray-300 bg-surface text-gray-700 hover:border-gray-400',
+          'btn w-full justify-between px-4 sm:w-auto sm:max-w-[260px]',
+          active ? 'btn-on' : '',
         ].join(' ')}
       >
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className={active ? 'font-medium' : ''}>{label}</span>
+          <span>{label}</span>
           {active && (
-            <span className="truncate text-xs opacity-80">· {summary()}</span>
+            <span className="truncate text-[13px] font-semibold opacity-85">· {summary()}</span>
           )}
         </span>
-        <svg
-          viewBox="0 0 20 20"
-          className={['h-4 w-4 shrink-0 transition-transform', open ? 'rotate-180' : ''].join(' ')}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          aria-hidden="true"
-        >
-          <path d="M6 8l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Icon name="down" size={16} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
         <div
           id={listId}
           style={panelStyle ?? undefined}
-          className="absolute left-0 z-30 mt-2 w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-gray-200 bg-surface shadow-lg"
+          className="popover absolute left-0 z-30 mt-2 w-72 max-w-[calc(100vw-1rem)]"
         >
           {showSearch && (
-            <div className="border-b border-gray-100 p-2">
+            <div className="p-2 pb-1">
               <input
                 ref={searchRef}
                 type="text"
                 value={term}
                 onChange={(e) => setTerm(e.target.value)}
                 placeholder={`Cari ${label.toLowerCase()}…`}
-                className="w-full rounded-md border border-gray-200 px-2.5 py-1.5 text-sm outline-none focus:border-gray-900"
+                className="field field-sm w-full"
               />
             </div>
           )}
 
-          <div className="max-h-60 overflow-y-auto py-1">
+          <div className="max-h-64 overflow-y-auto p-1.5">
             {loading ? (
-              <p className="px-3 py-3 text-sm text-gray-400">Memuat…</p>
+              <p className="px-3 py-3 text-sm text-muted">Memuat…</p>
             ) : filtered.length === 0 ? (
-              <p className="px-3 py-3 text-sm text-gray-400">
+              <p className="px-3 py-3 text-sm text-muted">
                 {options.length === 0 ? emptyText : 'Tidak ada yang cocok'}
               </p>
             ) : (
               filtered.map((o) => (
                 <label
                   key={o.value}
-                  className="flex cursor-pointer items-start gap-2.5 px-3 py-1.5 text-sm hover:bg-gray-50"
+                  className="option flex items-start gap-2.5 px-2.5 py-2 text-sm"
                 >
                   <input
                     type="checkbox"
                     checked={selectedSet.has(o.value)}
                     onChange={() => toggle(o.value)}
-                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+                    className="mt-0.5 h-4 w-4"
                   />
                   <span className="min-w-0">
-                    <span className="block truncate text-gray-800">{o.label}</span>
-                    {o.hint && <span className="block truncate text-xs text-gray-400">{o.hint}</span>}
+                    <span className="block truncate text-ink">{o.label}</span>
+                    {o.hint && <span className="block truncate text-xs text-muted">{o.hint}</span>}
                   </span>
                 </label>
               ))
             )}
           </div>
 
-          <div className="flex items-center justify-between border-t border-gray-100 px-2 py-1.5 text-xs">
+          <div className="flex items-center justify-between gap-1 border-t border-divider p-2">
             <button
               type="button"
               onClick={selectAllVisible}
               disabled={filtered.length === 0}
-              className="rounded px-2 py-1 font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+              className="option px-2.5 py-2 text-[13px] font-bold"
             >
               Pilih semua
             </button>
@@ -234,14 +223,14 @@ export default function MultiSelectFilter({
               type="button"
               onClick={clear}
               disabled={selected.length === 0}
-              className="rounded px-2 py-1 font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+              className="option px-2.5 py-2 text-[13px] font-bold"
             >
               Bersihkan
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded bg-accent px-2.5 py-1 font-medium text-accent-fg hover:bg-accent-hover"
+              className="btn btn-sm btn-primary"
             >
               Selesai
             </button>

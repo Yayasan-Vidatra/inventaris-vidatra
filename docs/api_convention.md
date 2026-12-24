@@ -636,11 +636,16 @@ NULL`, no `withTrashed()`).
 | `by_location` | **every active location**, `is_active = true`, incl. those with `asset_count = 0`; ordered by `code` asc; inactive locations are omitted |
 | `by_category` | **every active category**, same rules; ordered by `code` asc |
 | `by_room` | only rooms that currently hold **≥ 1 active asset** (rooms with `0` are omitted); grouping is location-aware, so same-named rooms in different locations stay separate rows; ordered by `location_code`, then room `name`, then `id`. Includes the room's `is_active` state implicitly — a disabled room that still holds active assets is shown, because those assets are real |
+| `insights.active_condition` | conditions of assets **still in use** (written-off excluded); sums to `summary.active_assets` |
+| `insights.quality` | `total_assets`, `permanent_number`, `temporary_number`, `known_source`, `known_year`, `with_brand`, `with_room` |
+| `insights.by_location` | per location in the actor's scope: `asset_count`, `room_count`, `written_off`, `temporary_number`, `active_condition`, `by_source`, `top_subcategories` (max 3) |
+| `insights.by_category` | categories that hold assets, largest first, with `active_condition` |
+| `insights.by_year` | assets per `asset_year`, **without** assets whose notes say `Tahun perolehan tidak diketahui` (their year is only the year of recording) |
 | `recent_mutations` | the **10** most recent `mutation_logs` across all assets, ordered `mutation_date` desc → `created_at` desc → `id` desc; each row is a `MutationLogResource` (§13.6) — historical room-label snapshots, performer as `{id,name}` only; `[]` when there is no history (still `200`) |
 
 `recent_mutations` reuses `MutationLogResource`; it is **not** a new browsable
-mutation-history endpoint. There is no by-subcategory breakdown (§11 composite-key
-rule untouched). `asset_code` is not rebuilt anywhere.
+mutation-history endpoint. `insights` holds the only by-subcategory figures (three
+largest per location, joined on the composite key). `asset_code` is not rebuilt anywhere.
 
 ---
 
@@ -710,6 +715,10 @@ revertable unchanged.
   shared `AssetIndexRequest` + `FiltersAssets`): multi-value `asset_source[]`, same
   contract as §8.1.1 (OR within, AND between, duplicates `422`, unknown `422`).
   Location scope is applied exactly as for every other filter.
+- `number_status[]` (`temporary` / `permanent`), same contract, on the same endpoints: `temporary` =
+  notes start with `NOMOR SEMENTARA` (a provisional number from a room census; there is no column).
+  `AssetResource.has_temporary_number` is the same rule. To make a number permanent, fix the asset
+  and remove that marker from its notes.
 - Sort whitelist gains `asset_source` (ENUM definition order on MySQL and MariaDB).
 - Export: column **U = SUMBER** (label), **V = KETERANGAN SUMBER** (`funding_source`);
   columns A–T unchanged. Known limitation (by decision): the import template has no

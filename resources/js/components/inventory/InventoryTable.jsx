@@ -3,7 +3,10 @@ import { Link } from 'react-router-dom';
 
 import { AssetSourceBadge } from '../../lib/assetSources';
 import { isManualNumbering } from '../../lib/numberingMethods';
-import ManualNumberBadge from './ManualNumberBadge';
+import ConditionBadge from '../ConditionBadge';
+import Icon from '../Icon';
+import UnitBadge from '../UnitBadge';
+import ManualNumberBadge, { TemporaryNumberBadge } from './ManualNumberBadge';
 
 /**
  * The Inventaris result table. Seven columns (Sumber added in Tahap 2) chosen so a first-time user can recognise
@@ -36,41 +39,25 @@ function HeaderCheckbox({ checked, indeterminate, onChange, disabled }) {
       onChange={onChange}
       disabled={disabled}
       aria-label={checked ? 'Batalkan pilih semua di halaman ini' : 'Pilih semua di halaman ini'}
-      className="h-4 w-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+      className="h-4 w-4"
     />
-  );
-}
-
-const CONDITION = {
-  baik: { label: 'Baik', dot: 'bg-emerald-500' },
-  kurang_baik: { label: 'Kurang Baik', dot: 'bg-amber-500' },
-  rusak_berat: { label: 'Rusak Berat', dot: 'bg-red-500' },
-};
-
-function ConditionCell({ value }) {
-  const meta = CONDITION[value] ?? { label: 'Tidak diketahui', dot: 'bg-gray-300' };
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <span className={`h-2 w-2 rounded-full ${meta.dot}`} aria-hidden="true" />
-      <span className="text-gray-700">{meta.label}</span>
-    </span>
   );
 }
 
 function StatusCell({ writtenOff }) {
   if (writtenOff) {
     return (
-      <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 ring-1 ring-inset ring-gray-200">
+      <span className="badge bg-gray-100 text-gray-700">
         Written-off
       </span>
     );
   }
-  return <span className="text-gray-500">Aktif</span>;
+  return <span className="text-muted">Aktif</span>;
 }
 
 function SkeletonRows({ columns = 6 }) {
   return Array.from({ length: 8 }).map((_, i) => (
-    <tr key={i} className="border-t border-gray-100">
+    <tr key={i} className="row">
       {Array.from({ length: columns }).map((__, j) => (
         <td key={j} className="px-4 py-3">
           <span className="block h-3 w-full max-w-[8rem] animate-pulse rounded bg-gray-100" />
@@ -90,18 +77,18 @@ export default function InventoryTable({
   onToggleRow = () => {},
   onToggleAll = () => {},
 }) {
-  const columns = selectable ? 8 : 7;
+  const columns = selectable ? 9 : 8;
   const selectableCount = assets.length;
   const selectedCount = selectable ? assets.filter((a) => selectedIds.has(a.id)).length : 0;
   const allSelected = selectableCount > 0 && selectedCount === selectableCount;
   const someSelected = selectedCount > 0 && !allSelected;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-surface">
+    <div className="panel overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="tbl min-w-[860px]">
           <thead>
-            <tr className="text-left text-xs font-medium uppercase tracking-wide text-gray-400">
+            <tr>
               {selectable && (
                 <th className="w-10 px-4 py-3">
                   <HeaderCheckbox
@@ -119,6 +106,9 @@ export default function InventoryTable({
               <th className="px-4 py-3">Ruangan</th>
               <th className="px-4 py-3">Kondisi</th>
               <th className="px-4 py-3">Status</th>
+              <th className="w-10">
+                <span className="sr-only">Buka</span>
+              </th>
             </tr>
           </thead>
           <tbody
@@ -128,7 +118,7 @@ export default function InventoryTable({
               <SkeletonRows columns={columns} />
             ) : (
               assets.map((asset) => (
-                <tr key={asset.id} className="border-t border-gray-100 hover:bg-gray-50/60">
+                <tr key={asset.id} className="row" data-selected={selectable && selectedIds.has(asset.id)}>
                   {selectable && (
                     <td className="px-4 py-3">
                       <input
@@ -136,7 +126,7 @@ export default function InventoryTable({
                         checked={selectedIds.has(asset.id)}
                         onChange={() => onToggleRow(asset.id)}
                         aria-label={`Pilih aset ${asset.asset_code}`}
-                        className="h-4 w-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+                        className="h-4 w-4"
                       />
                     </td>
                   )}
@@ -145,19 +135,26 @@ export default function InventoryTable({
                       to={`/inventory/${asset.id}`}
                       state={{ from: listSearch }}
                       aria-label={`Lihat detail aset ${asset.asset_code}`}
-                      className="rounded font-mono text-[13px] font-medium text-gray-900 underline-offset-2 hover:text-gray-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
+                      className="link font-mono text-[13px] whitespace-nowrap"
                     >
                       {asset.asset_code}
                     </Link>
-                    {/* metode penomoran — marker only, no filter */}
-                    {isManualNumbering(asset) && <ManualNumberBadge className="ml-1.5 align-middle" />}
+                    {(isManualNumbering(asset) || asset.has_temporary_number) && (
+                      <span className="mt-1 flex flex-wrap gap-1">
+                        {/* metode penomoran — marker only, no filter */}
+                        {isManualNumbering(asset) && <ManualNumberBadge />}
+                        {asset.has_temporary_number && <TemporaryNumberBadge />}
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
-                    <span className="block font-medium text-gray-900">
+                    <span className="block font-bold text-ink">
                       {asset.subcategory?.name ?? '—'}
                     </span>
-                    {asset.brand_model && (
-                      <span className="block text-xs text-gray-500">{asset.brand_model}</span>
+                    {(asset.brand_model || asset.detail_type) && (
+                      <span className="block text-[13px] text-muted">
+                        {[asset.brand_model, asset.detail_type].filter(Boolean).join(' · ')}
+                      </span>
                     )}
                     <span className="mt-1 block md:hidden">
                       <span className="sr-only">Sumber: </span>
@@ -170,21 +167,28 @@ export default function InventoryTable({
                   </td>
                   <td className="px-4 py-3">
                     {asset.room ? (
-                      <>
-                        <span className="block text-gray-700">{asset.room.name}</span>
-                        <span className="block text-xs text-gray-400">
-                          {asset.location?.name}
-                        </span>
-                      </>
+                      <span className="block text-gray-700">{asset.room.name}</span>
                     ) : (
-                      <span className="text-gray-400">Belum dipetakan</span>
+                      <span className="block text-muted">Belum dipetakan</span>
                     )}
+                    <UnitBadge code={asset.location?.code} name={asset.location?.name} className="mt-1" />
                   </td>
                   <td className="px-4 py-3">
-                    <ConditionCell value={asset.condition} />
+                    <ConditionBadge value={asset.condition} />
                   </td>
                   <td className="px-4 py-3">
                     <StatusCell writtenOff={asset.is_written_off} />
+                  </td>
+                  <td>
+                    <Link
+                      to={`/inventory/${asset.id}`}
+                      state={{ from: listSearch }}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      className="arrow arrow-reveal inline-flex text-muted"
+                    >
+                      <Icon name="chevron" strokeWidth={2.2} />
+                    </Link>
                   </td>
                 </tr>
               ))

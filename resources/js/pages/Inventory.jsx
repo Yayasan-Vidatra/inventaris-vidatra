@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 
 import { useAuth } from '../auth/AuthContext';
 import MultiSelectFilter from '../components/MultiSelectFilter';
+import Icon from '../components/Icon';
 import Pagination from '../components/Pagination';
 import PrintLabelMenu from '../components/PrintLabelMenu';
 import BatchDeleteDialog from '../components/inventory/BatchDeleteDialog';
@@ -35,6 +36,11 @@ const CONDITION_OPTIONS = [
 const STATUS_OPTIONS = [
   { value: '0', label: 'Aktif' },
   { value: '1', label: 'Written-off' },
+];
+
+const NUMBER_OPTIONS = [
+  { value: 'temporary', label: 'Nomor sementara' },
+  { value: 'permanent', label: 'Nomor tetap' },
 ];
 
 const SEARCH_DEBOUNCE_MS = 350;
@@ -241,6 +247,8 @@ export default function Inventory() {
           return STATUS_OPTIONS.find((o) => o.value === value)?.label ?? value;
         case 'asset_source':
           return ASSET_SOURCES.find((o) => o.value === value)?.label ?? value;
+        case 'number_status':
+          return NUMBER_OPTIONS.find((o) => o.value === value)?.label ?? value;
         default:
           return value;
       }
@@ -257,6 +265,7 @@ export default function Inventory() {
       'condition',
       'is_written_off',
       'asset_source',
+      'number_status',
     ];
     const out = [];
     for (const filter of filters) {
@@ -373,8 +382,8 @@ export default function Inventory() {
     <div className="space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Inventaris</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="text-[28px] leading-tight font-bold">Inventaris</h1>
+          <p className="mt-1 text-sm text-muted">
             Kelola dan cari aset Yayasan Vidatra dengan mudah.
           </p>
         </div>
@@ -385,9 +394,9 @@ export default function Inventory() {
               <Link
                 to="/inventory/new"
                 state={{ from: searchParams.toString() }}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+                className="btn btn-primary"
               >
-                <span aria-hidden="true" className="text-base leading-none">+</span> Tambah Aset
+                <Icon name="plus" size={16} strokeWidth={2.4} /> Tambah Aset
               </Link>
             )}
             {/* Export is its own ability (`assets.export`), gated separately
@@ -402,7 +411,7 @@ export default function Inventory() {
                 onSelect={handleExport}
                 busy={exportingExcel}
                 align="right"
-                buttonClassName="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-surface px-3.5 py-2 text-sm font-medium text-gray-700 hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                buttonClassName="btn w-full sm:w-auto"
               />
             )}
           </div>
@@ -414,52 +423,11 @@ export default function Inventory() {
           role="status"
           className={
             flashTone === 'error'
-              ? 'rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800'
-              : 'rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800'
+              ? 'rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800'
+              : 'rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800'
           }
         >
           {flash}
-        </div>
-      )}
-
-      {/* batch selection toolbar */}
-      {canWriteInventory && selectedIds.size > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-accent bg-accent px-3.5 py-2.5 text-sm text-accent-fg">
-          <span className="font-medium">{selectedIds.size} aset dipilih</span>
-          <div className="ml-auto flex gap-2">
-            <button
-              type="button"
-              onClick={() => setShowBatchModal(true)}
-              className="rounded-md bg-surface px-3 py-1.5 text-sm font-medium text-gray-900 hover:bg-gray-100"
-            >
-              Edit massal
-            </button>
-            {/* Label printing: `assets.printLabel` — unit_admin included, backend limits it to its own location */}
-            {canPrintLabels && (
-              <PrintLabelMenu
-                onSelect={handlePrintLabels}
-                busy={printingLabel}
-                align="right"
-                showModeSelector
-                selectionCount={selectedIds.size}
-                buttonClassName="rounded-md bg-surface px-3 py-1.5 text-sm font-medium text-gray-900 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
-              />
-            )}
-            <button
-              type="button"
-              onClick={() => setShowDeleteDialog(true)}
-              className="rounded-md border border-danger bg-danger px-3 py-1.5 text-sm font-medium text-white hover:bg-danger-hover"
-            >
-              Hapus
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedIds(new Set())}
-              className="rounded-md border border-accent-fg/40 px-3 py-1.5 text-sm font-medium text-accent-fg hover:bg-accent-hover"
-            >
-              Batal pilih
-            </button>
-          </div>
         </div>
       )}
 
@@ -468,7 +436,7 @@ export default function Inventory() {
         <div className="relative">
           <svg
             viewBox="0 0 20 20"
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+            className="pointer-events-none absolute top-1/2 left-4 h-[18px] w-[18px] -translate-y-1/2 text-muted"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.5"
@@ -482,7 +450,7 @@ export default function Inventory() {
             value={qInput}
             onChange={(e) => setQInput(e.target.value)}
             placeholder="Cari kode aset, nama, serial number, atau ruangan…"
-            className="w-full rounded-lg border border-gray-300 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+            className="field field-pill w-full pr-4 pl-11"
           />
         </div>
 
@@ -539,11 +507,18 @@ export default function Inventory() {
             onChange={(v) => patchState({ asset_source: v })}
             searchable={false}
           />
+          <MultiSelectFilter
+            label="Nomor"
+            options={NUMBER_OPTIONS}
+            selected={state.number_status}
+            onChange={(v) => patchState({ number_status: v })}
+            searchable={false}
+          />
         </div>
 
         {chips.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-gray-50 p-2.5">
-            <span className="text-xs font-medium uppercase tracking-wide text-gray-400">
+          <div className="enter flex flex-wrap items-center gap-2">
+            <span className="text-[13px] font-bold text-muted">
               Filter aktif
             </span>
             {chips.map((chip) => (
@@ -551,17 +526,17 @@ export default function Inventory() {
                 key={`${chip.filter}:${chip.value}`}
                 type="button"
                 onClick={() => removeChip(chip.filter, chip.value)}
-                className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-surface py-1 pl-2.5 pr-1.5 text-xs text-gray-700 hover:border-gray-300"
+                className="btn chip"
               >
                 {chip.label}
-                <span aria-hidden="true" className="text-gray-400">✕</span>
+                <Icon name="close" size={12} strokeWidth={2.6} />
                 <span className="sr-only">Hapus filter</span>
               </button>
             ))}
             <button
               type="button"
               onClick={resetAll}
-              className="ml-auto rounded-md px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-200"
+              className="link ml-1 text-[13px]"
             >
               Reset semua
             </button>
@@ -571,7 +546,7 @@ export default function Inventory() {
 
       {/* toolbar: count + sort + page size */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           {phase === 'loading'
             ? 'Memuat…'
             : meta && meta.total > 0
@@ -584,7 +559,7 @@ export default function Inventory() {
                 : ''}
         </p>
         <div className="flex items-center gap-2 text-sm">
-          <label className="flex items-center gap-1.5 text-gray-500">
+          <label className="flex items-center gap-1.5 text-muted">
             <span className="hidden sm:inline">Urutkan</span>
             <select
               value={sortValue(state)}
@@ -592,7 +567,7 @@ export default function Inventory() {
                 const opt = SORTS.find((s) => s.value === e.target.value);
                 if (opt) patchState({ sort: opt.sort, direction: opt.direction });
               }}
-              className="rounded-md border border-gray-300 bg-surface px-2 py-1.5 outline-none focus:border-gray-900"
+              className="field field-sm"
             >
               {SORTS.map((s) => (
                 <option key={s.value} value={s.value}>
@@ -601,12 +576,12 @@ export default function Inventory() {
               ))}
             </select>
           </label>
-          <label className="flex items-center gap-1.5 text-gray-500">
+          <label className="flex items-center gap-1.5 text-muted">
             <span className="hidden sm:inline">Per halaman</span>
             <select
               value={state.per_page}
               onChange={(e) => patchState({ per_page: Number(e.target.value) })}
-              className="rounded-md border border-gray-300 bg-surface px-2 py-1.5 outline-none focus:border-gray-900"
+              className="field field-sm"
             >
               {PER_PAGE_OPTIONS.map((n) => (
                 <option key={n} value={n}>
@@ -618,9 +593,50 @@ export default function Inventory() {
         </div>
       </div>
 
+      {/* batch selection toolbar — next to the rows it acts on, and stays in view while scrolling */}
+      {canWriteInventory && selectedIds.size > 0 && (
+        <div className="enter sticky top-[72px] z-20 flex flex-wrap items-center gap-3 rounded-[20px] bg-strong py-2.5 pr-2.5 pl-5 text-sm text-strong-fg shadow-[0_18px_36px_-20px_rgb(34_40_58/0.8)] print:hidden">
+          <span className="font-bold">{selectedIds.size} aset dipilih</span>
+          <div className="ml-auto flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setShowBatchModal(true)}
+              className="btn btn-sm"
+            >
+              Edit massal
+            </button>
+            {/* Label printing: `assets.printLabel` — unit_admin included, backend limits it to its own location */}
+            {canPrintLabels && (
+              <PrintLabelMenu
+                onSelect={handlePrintLabels}
+                busy={printingLabel}
+                align="right"
+                showModeSelector
+                selectionCount={selectedIds.size}
+                buttonClassName="btn btn-sm"
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => setShowDeleteDialog(true)}
+              className="btn btn-sm btn-danger-solid"
+            >
+              Hapus
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedIds(new Set())}
+              className="btn btn-sm"
+            >
+              Batal pilih
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* body */}
       {phase === 'error' ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-6 text-center">
           <p className="text-sm text-red-700">{error || 'Gagal memuat data inventaris.'}</p>
           <p className="mt-1 text-sm text-red-600">Silakan coba lagi.</p>
           <button
@@ -629,22 +645,22 @@ export default function Inventory() {
               setPhase(result ? 'ready' : 'loading');
               setRetryKey((k) => k + 1);
             }}
-            className="mt-3 rounded-md bg-danger px-3 py-1.5 text-sm font-medium text-white hover:bg-danger-hover"
+            className="btn btn-sm btn-danger-solid mt-3"
           >
             Coba lagi
           </button>
         </div>
       ) : phase === 'ready' && assets.length === 0 ? (
-        <div className="rounded-xl border border-gray-200 bg-surface px-4 py-12 text-center">
+        <div className="panel px-4 py-12 text-center">
           <p className="text-sm font-medium text-gray-700">Tidak ada aset yang ditemukan.</p>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-muted">
             Coba ubah kata pencarian atau filter yang digunakan.
           </p>
           {filterActive && (
             <button
               type="button"
               onClick={resetAll}
-              className="mt-3 rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:border-gray-400"
+              className="btn btn-sm mt-3"
             >
               Reset semua
             </button>

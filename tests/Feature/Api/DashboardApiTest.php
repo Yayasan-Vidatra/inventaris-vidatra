@@ -111,8 +111,8 @@ class DashboardApiTest extends TestCase
 
         $this->assertSame(['data'], array_keys($body));
         $this->assertSame(
-            // Tahap 2 — `by_source` added (deliberate, additive contract change)
-            ['summary', 'by_location', 'by_category', 'by_room', 'by_source', 'recent_mutations'],
+            // `by_source` (Tahap 2) and `insights` (redesain UI) are deliberate, additive changes
+            ['summary', 'by_location', 'by_category', 'by_room', 'by_source', 'insights', 'recent_mutations'],
             array_keys($body['data']),
         );
         foreach (['success', 'message', 'status', 'errors'] as $forbidden) {
@@ -409,6 +409,75 @@ class DashboardApiTest extends TestCase
 
     /* ------------------------------------------------------------------ performance / side effects */
 
+    /* ------------------------------------------------------------------ insights */
+
+    public function test_insights_describe_active_condition_quality_and_locations(): void
+    {
+        Sanctum::actingAs($this->viewer());
+        $this->seedDashboard();
+
+        Asset::query()->where('condition', AssetCondition::KurangBaik)->update([
+            'notes' => Asset::TEMPORARY_NUMBER_NOTE.' - sensus. '.Asset::UNKNOWN_YEAR_NOTE.' (dicatat 2026).',
+        ]);
+
+        $data = $this->getJson(self::URL)->assertOk()->json('data');
+        $insights = $data['insights'];
+
+        // the written-off `baik` asset is not in use, so it is not counted here
+        $this->assertSame(
+            ['baik' => 3, 'kurang_baik' => 1, 'rusak_berat' => 1, 'unknown' => 1],
+            $insights['active_condition'],
+        );
+        $this->assertSame($data['summary']['active_assets'], array_sum($insights['active_condition']));
+
+        $this->assertSame(7, $insights['quality']['total_assets']);
+        $this->assertSame(1, $insights['quality']['temporary_number']);
+        $this->assertSame(6, $insights['quality']['permanent_number']);
+        $this->assertSame(6, $insights['quality']['known_year']);
+        $this->assertSame(5, $insights['quality']['with_room']);
+
+        $this->assertSame(['LA', 'LB'], array_column($insights['by_location'], 'code'));
+        [$alpha, $beta] = $insights['by_location'];
+        $this->assertSame([7, 1, 1, 1], [$alpha['asset_count'], $alpha['room_count'], $alpha['written_off'], $alpha['temporary_number']]);
+        $this->assertSame(7, array_sum(array_column($alpha['by_source'], 'asset_count')));
+        $this->assertSame(
+            [['category_code' => 'KA', 'code' => '001', 'name' => 'MEJA', 'asset_count' => 7]],
+            $alpha['top_subcategories'],
+        );
+        $this->assertSame([0, 0, []], [$beta['asset_count'], $beta['room_count'], $beta['top_subcategories']]);
+
+        // the asset with an unknown acquisition year stays out of the year chart
+        $this->assertSame(6, array_sum(array_column($insights['by_year'], 'asset_count')));
+        $this->assertSame([['KA', 7]], array_map(fn (array $c): array => [$c['code'], $c['asset_count']], $insights['by_category']));
+    }
+
+    public function test_insights_are_empty_but_complete_without_assets(): void
+    {
+        Sanctum::actingAs($this->viewer());
+
+        $insights = $this->getJson(self::URL)->assertOk()->json('data.insights');
+
+        $this->assertSame(0, $insights['quality']['total_assets']);
+        $this->assertSame(['baik' => 0, 'kurang_baik' => 0, 'rusak_berat' => 0, 'unknown' => 0], $insights['active_condition']);
+        $this->assertSame([], $insights['by_year']);
+    }
+
+    public function test_insights_of_a_unit_admin_hold_only_their_own_location(): void
+    {
+        $this->seedDashboard();
+        Location::factory()->create(['code' => '02', 'name' => 'SD']); // unit admins belong to a real unit code
+        Sanctum::actingAs(User::factory()->create([
+            'role' => UserRole::UnitAdmin, 'location_code' => '02', 'is_active' => true,
+        ]));
+
+        $insights = $this->getJson(self::URL)->assertOk()->json('data.insights');
+
+        $this->assertSame(['02'], array_column($insights['by_location'], 'code'));
+        $this->assertSame(0, $insights['quality']['total_assets']);
+        $this->assertSame([], $insights['by_category']);
+        $this->assertSame([], $insights['by_year']);
+    }
+
     public function test_query_count_is_bounded_regardless_of_data_volume(): void
     {
         Sanctum::actingAs($this->viewer());
@@ -433,7 +502,8 @@ class DashboardApiTest extends TestCase
         $large = $this->countQueries(fn () => $this->getJson(self::URL)->assertOk());
 
         $this->assertLessThanOrEqual($small, $large, "Dashboard query count grew {$small} -> {$large}");
-        $this->assertLessThanOrEqual(8, $large, 'dashboard should be a small fixed number of aggregate queries');
+        // 8 for the counts + 5 for `insights`
+        $this->assertLessThanOrEqual(13, $large, 'dashboard should be a small fixed number of aggregate queries');
     }
 
     public function test_endpoint_has_no_write_side_effects(): void

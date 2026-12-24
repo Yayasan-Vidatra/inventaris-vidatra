@@ -116,7 +116,7 @@ export default function RevertConfirmDialog({ open, event, onClose, onSuccess })
       </div>
 
       {isBatch && (
-        <p className="rounded-md bg-indigo-50 px-2.5 py-2 text-xs text-indigo-700">
+        <p className="rounded-2xl bg-indigo-50 px-2.5 py-2 text-xs text-indigo-700">
           Mutasi ini adalah bagian dari perubahan massal. Membatalkan akan me-revert SEMUA aset yang
           terpengaruh sekaligus, secara atomik — jika salah satu aset mengalami konflik, tidak ada aset yang
           akan diubah.

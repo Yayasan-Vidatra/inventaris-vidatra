@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import UnitBadge from '../UnitBadge';
 import LifecycleConfirmDialog from '../LifecycleConfirmDialog';
 import RoomFormModal from './RoomFormModal';
 import { api, ApiError } from '../../lib/api';
@@ -148,13 +149,13 @@ export default function RoomsPanel() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Ruangan</h2>
+          <h2 className="text-lg leading-tight font-bold text-ink">Ruangan</h2>
           <p className="mt-0.5 text-sm text-gray-500">Kelola master ruangan per lokasi.</p>
         </div>
         <button
           type="button"
           onClick={() => setFormModal({ mode: 'create' })}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+          className="btn btn-md btn-primary"
         >
           <span aria-hidden="true" className="text-base leading-none">+</span> Tambah Ruangan
         </button>
@@ -165,8 +166,8 @@ export default function RoomsPanel() {
           role="status"
           className={
             flashTone === 'error'
-              ? 'rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800'
-              : 'rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800'
+              ? 'rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800'
+              : 'rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800'
           }
         >
           {flash}
@@ -179,12 +180,12 @@ export default function RoomsPanel() {
           value={qInput}
           onChange={(e) => setQInput(e.target.value)}
           placeholder="Cari nama ruangan…"
-          className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 sm:w-64"
+          className="field w-full min-w-0 sm:w-64"
         />
         <select
           value={locationCode}
           onChange={(e) => setLocationCode(e.target.value)}
-          className="rounded-lg border border-gray-300 bg-surface px-3 py-2 text-sm outline-none focus:border-gray-900"
+          className="field"
         >
           <option value="">Semua lokasi</option>
           {locations.map((l) => (
@@ -196,12 +197,12 @@ export default function RoomsPanel() {
       </div>
 
       {phase === 'error' ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-6 text-center">
           <p className="text-sm text-red-700">{error || 'Gagal memuat daftar ruangan.'}</p>
           <button
             type="button"
             onClick={() => setRetryKey((k) => k + 1)}
-            className="mt-3 rounded-md bg-danger px-3 py-1.5 text-sm font-medium text-white hover:bg-danger-hover"
+            className="btn btn-sm btn-danger-solid mt-3"
           >
             Coba lagi
           </button>
@@ -209,15 +210,15 @@ export default function RoomsPanel() {
       ) : phase === 'loading' && result === null ? (
         <p className="text-sm text-gray-500">Memuat…</p>
       ) : rooms.length === 0 ? (
-        <div className="rounded-xl border border-gray-200 bg-surface px-4 py-12 text-center">
+        <div className="panel px-4 py-12 text-center">
           <p className="text-sm font-medium text-gray-700">Tidak ada ruangan yang ditemukan.</p>
           <p className="mt-1 text-sm text-gray-500">Coba ubah kata pencarian atau filter lokasi.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-surface">
-          <table className="w-full min-w-[720px] text-sm">
+        <div className="panel overflow-x-auto">
+          <table className="tbl min-w-[720px]">
             <thead>
-              <tr className="text-left text-xs font-medium uppercase tracking-wide text-gray-400">
+              <tr>
                 <th className="px-4 py-2.5">Nama Ruangan</th>
                 <th className="px-4 py-2.5">Lokasi</th>
                 <th className="px-4 py-2.5">PIC</th>
@@ -228,15 +229,17 @@ export default function RoomsPanel() {
             </thead>
             <tbody>
               {rooms.map((r) => (
-                <tr key={r.id} className="border-t border-gray-100">
+                <tr key={r.id} className="row">
                   <td className="px-4 py-2.5 font-medium text-gray-900">{r.name}</td>
-                  <td className="px-4 py-2.5 text-gray-700">{r.location?.name}</td>
+                  <td>
+                    <UnitBadge code={r.location?.code} name={r.location?.name} />
+                  </td>
                   <td className="px-4 py-2.5 text-gray-700">{r.pic || '—'}</td>
                   <td className="px-4 py-2.5 text-gray-500">{r.notes || '—'}</td>
                   <td className="px-4 py-2.5">
                     <span
                       className={[
-                        'inline-flex rounded-full px-2 py-0.5 text-xs font-medium',
+                        'badge',
                         r.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500',
                       ].join(' ')}
                     >
@@ -248,7 +251,7 @@ export default function RoomsPanel() {
                       <button
                         type="button"
                         onClick={() => setFormModal({ mode: 'edit', room: r })}
-                        className="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:border-gray-400"
+                        className="btn btn-sm"
                       >
                         Edit
                       </button>
@@ -256,10 +259,10 @@ export default function RoomsPanel() {
                         type="button"
                         onClick={() => openStatusToggle(r)}
                         className={[
-                          'rounded-md border px-2.5 py-1 text-xs font-medium',
+                          'btn btn-sm',
                           r.is_active
-                            ? 'border-red-300 text-red-700 hover:border-red-400'
-                            : 'border-emerald-300 text-emerald-700 hover:border-emerald-400',
+                            ? 'btn-danger'
+                            : 'btn-success',
                         ].join(' ')}
                       >
                         {r.is_active ? 'Nonaktifkan' : 'Aktifkan'}

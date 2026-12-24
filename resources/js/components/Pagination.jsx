@@ -13,10 +13,8 @@ function PageButton({ children, active, disabled, onClick, ariaLabel }) {
       aria-label={ariaLabel}
       aria-current={active ? 'page' : undefined}
       className={[
-        'min-w-9 rounded-md border px-3 py-1.5 text-sm transition-colors',
-        active
-          ? 'border-accent bg-accent text-accent-fg'
-          : 'border-gray-300 bg-surface text-gray-700 hover:border-gray-400 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-gray-300',
+        'btn btn-md min-w-10 px-3 tabular-nums',
+        active ? 'btn-on' : '',
       ].join(' ')}
     >
       {children}

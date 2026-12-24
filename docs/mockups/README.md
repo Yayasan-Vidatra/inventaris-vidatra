@@ -1,5 +1,8 @@
 # Mockup Dashboard & Laporan (disetujui Oktober 2026)
 
+> **Arsip.** Tampilan aplikasi sekarang mengikuti [`docs/desain_ui.md`](../desain_ui.md)
+> (Desember 2026). Yang masih berlaku dari folder ini hanya contoh PDF, `laporan-pdf.html`.
+
 Folder ini adalah **acuan desain** untuk mendesain ulang halaman Dashboard dan Laporan,
 termasuk mode terang/gelap untuk seluruh website. Isinya HTML statis biasa: tidak dipakai
 oleh aplikasi, tidak ikut build, dan tidak perlu server.
