@@ -50,7 +50,7 @@ function HistorySkeleton() {
   return (
     <div className="space-y-3" aria-hidden="true">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="rounded-xl border border-gray-100 p-4">
+        <div key={i} className="rounded-2xl border border-divider p-4">
           <div className="h-4 w-48 animate-pulse rounded bg-gray-100" />
           <div className="mt-2 h-3 w-32 animate-pulse rounded bg-gray-100" />
           <div className="mt-3 h-3 w-full max-w-sm animate-pulse rounded bg-gray-100" />
@@ -91,21 +91,21 @@ function HistoryEventCard({ event, canRevert, onRevertClick }) {
   const nothingToShow = !status && !photoNote && changes.length === 0 && summary.length === 0;
 
   return (
-    <li className="relative rounded-xl border border-gray-200 bg-surface p-4 pl-6">
+    <li className="relative rounded-2xl border border-divider p-4 pl-8">
       <span
-        className="absolute left-2 top-[1.35rem] h-2 w-2 rounded-full bg-gray-900"
+        className="absolute top-[1.4rem] left-3.5 h-2 w-2 rounded-full bg-accent"
         aria-hidden="true"
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="font-medium text-gray-900">{label}</p>
+          <p className="font-bold text-ink">{label}</p>
           {isBatch && (
-            <span className="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200">
+            <span className="badge bg-indigo-50 text-indigo-700">
               Perubahan massal
             </span>
           )}
           {event.already_reverted && (
-            <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500 ring-1 ring-inset ring-gray-200">
+            <span className="badge bg-gray-100 text-gray-500">
               Sudah di-revert
             </span>
           )}
@@ -116,13 +116,13 @@ function HistoryEventCard({ event, canRevert, onRevertClick }) {
           <button
             type="button"
             onClick={() => onRevertClick(event)}
-            className="shrink-0 rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:border-gray-400"
+            className="btn btn-sm"
           >
             Revert
           </button>
         )}
       </div>
-      <p className="mt-0.5 text-xs text-gray-500">
+      <p className="mt-0.5 text-[13px] text-muted">
         oleh {event.performed_by?.name ?? 'Sistem'} · {formatDateTime(event.created_at)}
       </p>
 
@@ -230,17 +230,17 @@ export default function AssetHistorySection({
   };
 
   return (
-    <section className="overflow-hidden rounded-xl border border-gray-200 bg-surface">
-      <div className="border-b border-gray-100 px-4 py-3">
-        <h2 className="text-sm font-semibold text-gray-700">Riwayat Perubahan</h2>
-        <p className="mt-0.5 text-xs text-gray-500">Catatan perubahan aset dari waktu ke waktu.</p>
+    <section className="panel overflow-hidden">
+      <div className="px-5 pt-5 pb-1">
+        <h2 className="text-lg leading-tight font-bold text-ink">Riwayat Perubahan</h2>
+        <p className="mt-0.5 text-[13px] text-muted">Catatan perubahan aset dari waktu ke waktu.</p>
       </div>
 
-      <div className="p-4">
+      <div className="p-5">
         {flash && (
           <div
             role="status"
-            className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800"
+            className="mb-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800"
           >
             {flash}
           </div>
@@ -249,12 +249,12 @@ export default function AssetHistorySection({
         {phase === 'loading' && <HistorySkeleton />}
 
         {phase === 'error' && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-4 text-center text-sm">
+          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-4 text-center text-sm">
             <p className="text-red-700">{error}</p>
             <button
               type="button"
               onClick={() => setRetryKey((k) => k + 1)}
-              className="mt-2 rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100"
+              className="btn btn-sm btn-danger mt-2"
             >
               Coba lagi
             </button>
@@ -283,7 +283,7 @@ export default function AssetHistorySection({
                   type="button"
                   onClick={loadMore}
                   disabled={loadingMore}
-                  className="rounded-md border border-gray-300 px-3.5 py-1.5 text-sm font-medium text-gray-700 hover:border-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn btn-sm"
                 >
                   {loadingMore ? 'Memuat…' : 'Muat lebih banyak'}
                 </button>

@@ -16,10 +16,10 @@ import { importRowMessageText } from '../../lib/importMessages';
  */
 
 const STATUS_BADGE = {
-  valid: { label: 'Valid', className: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  warning: { label: 'Warning', className: 'bg-amber-50 text-amber-700 ring-amber-200' },
-  error: { label: 'Error', className: 'bg-red-50 text-red-700 ring-red-200' },
-  pending: { label: 'Pending', className: 'bg-gray-100 text-gray-600 ring-gray-200' },
+  valid: { label: 'Valid', className: 'bg-emerald-50 text-emerald-700' },
+  warning: { label: 'Warning', className: 'bg-amber-50 text-amber-700' },
+  error: { label: 'Error', className: 'bg-red-50 text-red-700' },
+  pending: { label: 'Pending', className: 'bg-gray-100 text-gray-600' },
 };
 
 function StatusBadge({ status, isDuplicate }) {
@@ -28,12 +28,12 @@ function StatusBadge({ status, isDuplicate }) {
   return (
     <span className="inline-flex flex-col gap-1">
       <span
-        className={`inline-flex w-fit items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${meta.className}`}
+        className={`badge ${meta.className}`}
       >
         {meta.label}
       </span>
       {isDuplicate && (
-        <span className="inline-flex w-fit items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600 ring-1 ring-inset ring-gray-200">
+        <span className="badge bg-gray-100 text-gray-700">
           Duplikat
         </span>
       )}
@@ -99,10 +99,8 @@ function SourceCell({ row, onResolveSource, busy }) {
           onChange={(e) => e.target.value && onResolveSource(row, e.target.value)}
           aria-label={`Pilih sumber untuk baris ${row.row_number}`}
           className={[
-            'w-full max-w-[12rem] rounded-md border px-2 py-1 text-xs outline-none focus:ring-1',
-            unrecognized
-              ? 'border-amber-400 focus:border-amber-500 focus:ring-amber-500'
-              : 'border-gray-300 focus:border-gray-900 focus:ring-gray-900',
+            'field field-sm mt-1 w-44 px-2.5 text-xs',
+            unrecognized ? 'border-amber-500' : '',
           ].join(' ')}
         >
           <option value="">{unrecognized ? 'Pilih sumber yang sah…' : 'Ubah sumber…'}</option>
@@ -119,7 +117,7 @@ function SourceCell({ row, onResolveSource, busy }) {
 
 function SkeletonRows() {
   return Array.from({ length: 6 }).map((_, i) => (
-    <tr key={i} className="border-t border-gray-100">
+    <tr key={i} className="row">
       {Array.from({ length: 6 }).map((__, j) => (
         <td key={j} className="px-4 py-3">
           <span className="block h-3 w-full max-w-[10rem] animate-pulse rounded bg-gray-100" />
@@ -131,11 +129,11 @@ function SkeletonRows() {
 
 export default function ImportRowsTable({ rows, loading, onResolveSource = null, sourceBusyRowId = null }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-surface">
+    <div className="panel overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[860px] text-sm">
+        <table className="tbl min-w-[860px]">
           <thead>
-            <tr className="text-left text-xs font-medium uppercase tracking-wide text-gray-400">
+            <tr>
               <th className="px-4 py-3">Baris</th>
               <th className="px-4 py-3">Identitas</th>
               <th className="px-4 py-3">Ruangan</th>
@@ -155,7 +153,7 @@ export default function ImportRowsTable({ rows, loading, onResolveSource = null,
               </tr>
             ) : (
               rows.map((row) => (
-                <tr key={row.id} className="border-t border-gray-100 hover:bg-gray-50/60">
+                <tr key={row.id} className="row">
                   <td className="px-4 py-3 text-gray-500">{row.row_number}</td>
                   <td className="px-4 py-3">
                     <span className="block font-mono text-[13px] font-medium text-gray-900">

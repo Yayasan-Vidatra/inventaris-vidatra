@@ -43,10 +43,8 @@ export function AssetSourceBadge({ value, className = '' }) {
   return (
     <span
       className={[
-        'inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
-        unspecified
-          ? 'bg-amber-50 text-amber-800 ring-amber-200'
-          : 'bg-gray-50 text-gray-700 ring-gray-200',
+        'badge',
+        unspecified ? 'bg-amber-50 text-amber-800' : 'bg-gray-100 text-gray-700',
         className,
       ].join(' ')}
     >

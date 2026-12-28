@@ -29,7 +29,8 @@ use Carbon\CarbonImmutable;
  */
 class ReportPdfService
 {
-    public const TIMEZONE = 'Asia/Jakarta';
+    /** Bontang (WITA), where the foundation works — not the server's own time zone. */
+    public const TIMEZONE = 'Asia/Makassar';
 
     public const FOOTER = 'Laporan Inventaris — Yayasan Vidatra';
 
@@ -95,7 +96,7 @@ class ReportPdfService
             }
         }
 
-        foreach (['subcategory_code' => 'Subkategori', 'room_id' => 'Ruangan'] as $key => $label) {
+        foreach (['subcategory_code' => 'Subkategori', 'room_id' => 'Ruangan', 'number_status' => 'Nomor'] as $key => $label) {
             $values = $this->valueLabels($key, $request);
             if ($values !== []) {
                 $used[] = "{$label}: ".implode(', ', $values);
@@ -135,7 +136,7 @@ class ReportPdfService
         }
 
         return [
-            'printedAt' => $printedAt->locale('id')->translatedFormat('j F Y, H.i').' WIB',
+            'printedAt' => $printedAt->locale('id')->translatedFormat('j F Y, H.i').' WITA',
             'printedBy' => $request->user()->name,
             'domain' => parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'inventaris.vidatra.sch.id',
             'caption' => $this->filterCaption($request),
@@ -225,6 +226,7 @@ class ReportPdfService
                 fn (AssetSource $s): string => $s->label(),
                 array_filter(AssetSource::cases(), fn (AssetSource $s): bool => in_array($s->value, $request->assetSources(), true)),
             )),
+            'number_status' => array_map(fn (string $v): string => $v === 'temporary' ? 'Nomor sementara' : 'Nomor tetap', $raw),
             'subcategory_code' => $this->subcategoryNames($request->subcategoryPairs()),
             'room_id' => $this->roomNames($request),
             default => $raw,

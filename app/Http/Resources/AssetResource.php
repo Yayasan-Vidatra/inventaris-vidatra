@@ -47,6 +47,8 @@ class AssetResource extends JsonResource
             // `manual_code` is non-null only for manual assets (sequence_no is then null)
             'numbering_method' => $asset->numbering_method?->value ?? 'automatic',
             'manual_code' => $asset->manual_code,
+            // provisional number from a room census (Asset::TEMPORARY_NUMBER_NOTE)
+            'has_temporary_number' => $asset->hasTemporaryNumber(),
 
             'room' => $asset->room_id === null ? null : [
                 'id' => $asset->room_id,

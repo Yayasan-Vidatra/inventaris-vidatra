@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+
+import Icon from './Icon';
 import { LABEL_SIZE_OPTIONS } from '../lib/labels';
 
 /**
@@ -88,6 +90,7 @@ export default function PrintLabelMenu({
         aria-expanded={open}
         className={buttonClassName}
       >
+        <Icon name="print" size={16} />
         {busy ? 'Menyiapkan…' : label}
       </button>
 
@@ -95,13 +98,13 @@ export default function PrintLabelMenu({
         <div
           role="menu"
           className={[
-            'absolute z-30 mt-2 w-56 overflow-hidden rounded-lg border border-gray-200 bg-surface py-1 shadow-lg',
+            'popover absolute z-30 mt-2 w-64 p-1.5',
             align === 'right' ? 'right-0' : 'left-0',
           ].join(' ')}
         >
           {showModeSelector && (
-            <div className="border-b border-gray-100 px-3 py-2">
-              <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-gray-400">Mode</p>
+            <div className="mb-1.5 border-b border-divider px-3 pt-2 pb-3">
+              <p className="mb-1.5 text-xs font-bold text-muted">Mode</p>
               <div className="flex flex-col gap-1 text-sm text-gray-700">
                 <label className="flex items-center gap-1.5">
                   <input
@@ -109,7 +112,7 @@ export default function PrintLabelMenu({
                     name="print-label-mode"
                     checked={mode === 'a4'}
                     onChange={() => setMode('a4')}
-                    className="h-3.5 w-3.5 border-gray-300 text-gray-900 focus:ring-gray-900"
+                    className="h-3.5 w-3.5"
                   />
                   A4 (banyak label per halaman)
                 </label>
@@ -119,13 +122,13 @@ export default function PrintLabelMenu({
                     name="print-label-mode"
                     checked={mode === 'individual'}
                     onChange={() => setMode('individual')}
-                    className="h-3.5 w-3.5 border-gray-300 text-gray-900 focus:ring-gray-900"
+                    className="h-3.5 w-3.5"
                   />
                   Individual (satu label per halaman)
                 </label>
               </div>
               {mode === 'individual' && (
-                <p className="mt-1.5 text-xs text-gray-400">
+                <p className="mt-1.5 text-xs text-muted">
                   {selectionCount <= 1
                     ? '1 aset → PDF ukuran label.'
                     : `${selectionCount} aset → 1 PDF dengan ${selectionCount} halaman.`}
@@ -139,10 +142,10 @@ export default function PrintLabelMenu({
               type="button"
               role="menuitem"
               onClick={() => pick(opt.value)}
-              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+              className="option flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-ink"
             >
               <span>{opt.label}</span>
-              <span className="text-xs text-gray-400">{opt.dims}</span>
+              <span className="text-xs text-muted">{opt.dims}</span>
             </button>
           ))}
         </div>

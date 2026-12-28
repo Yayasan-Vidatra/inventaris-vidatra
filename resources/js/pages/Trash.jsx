@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import LifecycleConfirmDialog from '../components/LifecycleConfirmDialog';
 import MultiSelectFilter from '../components/MultiSelectFilter';
+import UnitBadge from '../components/UnitBadge';
 import Pagination from '../components/Pagination';
 import { api, ApiError } from '../lib/api';
 import { CenteredState } from '../lib/assetFields';
@@ -212,7 +213,7 @@ export default function Trash() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-gray-900">Sampah Aset</h1>
+          <h1 className="text-[28px] leading-tight font-bold text-ink">Sampah Aset</h1>
           <p className="mt-0.5 text-sm text-gray-500">
             Aset yang telah dihapus dan masih dapat dipulihkan. Aset yang dipulihkan kembali muncul di
             Inventaris dengan kode aset yang sama.
@@ -220,14 +221,14 @@ export default function Trash() {
         </div>
         <Link
           to="/inventory"
-          className="inline-flex items-center rounded-lg border border-gray-300 bg-surface px-3.5 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
+          className="btn btn-md"
         >
           Kembali ke Inventaris
         </Link>
       </header>
 
       {flash && (
-        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
+        <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
           {flash}
         </div>
       )}
@@ -238,7 +239,7 @@ export default function Trash() {
           value={qInput}
           onChange={(e) => setQInput(e.target.value)}
           placeholder="Cari kode aset, nama, serial number, atau ruangan…"
-          className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+          className="field field-pill w-full px-5"
         />
         <div className="flex flex-wrap items-center gap-2">
           <MultiSelectFilter
@@ -274,7 +275,7 @@ export default function Trash() {
             <button
               type="button"
               onClick={resetAll}
-              className="rounded-md px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-200"
+              className="link ml-1 text-[13px]"
             >
               Reset filter
             </button>
@@ -291,29 +292,29 @@ export default function Trash() {
       </p>
 
       {phase === 'error' ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-6 text-center">
           <p className="text-sm text-red-700">{error || 'Gagal memuat Sampah Aset.'}</p>
           <button
             type="button"
             onClick={() => setReloadKey((k) => k + 1)}
-            className="mt-3 rounded-md bg-danger px-3 py-1.5 text-sm font-medium text-white hover:bg-danger-hover"
+            className="btn btn-sm btn-danger-solid mt-3"
           >
             Coba lagi
           </button>
         </div>
       ) : phase === 'ready' && assets.length === 0 ? (
-        <div className="rounded-xl border border-gray-200 bg-surface px-4 py-12 text-center">
+        <div className="panel px-4 py-12 text-center">
           <p className="text-sm font-medium text-gray-700">
             {filterActive ? 'Tidak ada aset dihapus yang cocok dengan filter.' : 'Tidak ada aset yang dihapus.'}
           </p>
         </div>
       ) : (
         <>
-          <div className="overflow-hidden rounded-xl border border-gray-200 bg-surface">
+          <div className="panel overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-sm">
+              <table className="tbl min-w-[760px]">
                 <thead>
-                  <tr className="text-left text-xs font-medium uppercase tracking-wide text-gray-400">
+                  <tr>
                     <th className="px-4 py-3">Kode Aset</th>
                     <th className="px-4 py-3">Aset</th>
                     <th className="px-4 py-3">Lokasi</th>
@@ -331,23 +332,25 @@ export default function Trash() {
                     </tr>
                   ) : (
                     assets.map((asset) => (
-                      <tr key={asset.id} className="border-t border-gray-100 hover:bg-gray-50/60">
+                      <tr key={asset.id} className="row">
                         <td className="px-4 py-3">
                           <Link
                             to={`/inventory/${asset.id}`}
                             state={{ fromTrash: searchParams.toString() }}
-                            className="font-mono text-[13px] font-medium text-gray-900 hover:underline"
+                            className="link font-mono text-[13px] whitespace-nowrap"
                           >
                             {asset.asset_code}
                           </Link>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="block text-gray-900">{asset.subcategory?.name ?? '—'}</span>
+                          <span className="block font-bold text-ink">{asset.subcategory?.name ?? '—'}</span>
                           <span className="block text-xs text-gray-500">
                             {[asset.category?.name, asset.brand_model].filter(Boolean).join(' · ')}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-gray-700">{asset.location?.name ?? asset.location?.code}</td>
+                        <td>
+                          <UnitBadge code={asset.location?.code} name={asset.location?.name} />
+                        </td>
                         <td className="px-4 py-3">
                           {asset.room ? (
                             <span className="text-gray-700">{asset.room.name}</span>
@@ -360,7 +363,7 @@ export default function Trash() {
                           <button
                             type="button"
                             onClick={() => openRestore(asset)}
-                            className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:border-gray-400"
+                            className="btn btn-sm"
                           >
                             Pulihkan
                           </button>

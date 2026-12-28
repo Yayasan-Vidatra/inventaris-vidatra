@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api;
 
 use App\Enums\AssetCondition;
 use App\Enums\AssetSource;
+use App\Models\Asset;
 use App\Models\Room;
 use App\Models\Subcategory;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,11 +17,12 @@ use Illuminate\Validation\Rule;
  *
  * ## Filter contract
  *
- * Eight filters accept **multiple values** using the natural Laravel array syntax
+ * Nine filters accept **multiple values** using the natural Laravel array syntax
  * (`?category_code[]=02&category_code[]=03`):
  *
  *   location_code  category_code  subcategory_code  room_id
  *   condition      is_written_off  asset_year       asset_source
+ *   number_status
  *
  * A bare scalar (`?category_code=02`) is still accepted for backward compatibility —
  * it is normalised to a one-element array in {@see prepareForValidation()}, so the
@@ -59,6 +61,9 @@ use Illuminate\Validation\Rule;
  *    entry is normalised (trim, whitespace, case, value or label) before the
  *    rule runs, and anything unrecognised is `422`. `belum_diberi_keterangan` is
  *    an ordinary value here, not a NULL sentinel (the column is NOT NULL).
+ *  - `number_status[]` accepts `temporary` (a provisional number from a room census, see
+ *    {@see Asset::TEMPORARY_NUMBER_NOTE}) and `permanent` (every other asset). Both
+ *    together are a no-op, like `is_written_off[]`.
  *
  * `per_page` is REJECTED above 100 (never silently clamped). `asset_year` accepts
  * 1980..currentYear+1.
@@ -72,6 +77,7 @@ class AssetIndexRequest extends FormRequest
     private const MULTI = [
         'location_code', 'category_code', 'subcategory_code', 'room_id',
         'condition', 'is_written_off', 'asset_year', 'asset_source',
+        'number_status',
     ];
 
     public function authorize(): bool
@@ -139,6 +145,8 @@ class AssetIndexRequest extends FormRequest
             'asset_year' => ['array', $this->noDuplicates(), $this->allYears($maxYear)],
 
             'asset_source' => ['array', $this->noDuplicates(), $this->allIn(AssetSource::values(), 'asset_source')],
+
+            'number_status' => ['array', $this->noDuplicates(), $this->allIn(['temporary', 'permanent'], 'number_status')],
 
             'q' => ['string', 'max:100'],
 
@@ -428,6 +436,14 @@ class AssetIndexRequest extends FormRequest
         )));
 
         return count($bools) === 1 ? $bools[0] : null;
+    }
+
+    /** `true` = temporary numbers only, `false` = permanent only, `null` = no constraint. */
+    public function temporaryNumberValue(): ?bool
+    {
+        $raw = $this->filterArray('number_status');
+
+        return count($raw) === 1 ? $raw[0] === 'temporary' : null;
     }
 
     /**

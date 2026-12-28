@@ -102,7 +102,7 @@ export default function LocationFormModal({ open, mode, location, onClose, onSuc
             Kode Lokasi
           </label>
           {isEdit ? (
-            <p className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+            <p className="rounded-2xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
               {location?.code}
             </p>
           ) : (
@@ -162,7 +162,7 @@ export default function LocationFormModal({ open, mode, location, onClose, onSuc
                   name="location-status"
                   checked={isActive === true}
                   onChange={() => setIsActive(true)}
-                  className="h-4 w-4 border-gray-300 text-gray-900 focus:ring-gray-900"
+                  className="h-4 w-4"
                 />
                 Aktif
               </label>
@@ -172,7 +172,7 @@ export default function LocationFormModal({ open, mode, location, onClose, onSuc
                   name="location-status"
                   checked={isActive === false}
                   onChange={() => setIsActive(false)}
-                  className="h-4 w-4 border-gray-300 text-gray-900 focus:ring-gray-900"
+                  className="h-4 w-4"
                 />
                 Nonaktif
               </label>

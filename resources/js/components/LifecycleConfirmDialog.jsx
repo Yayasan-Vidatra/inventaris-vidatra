@@ -35,10 +35,7 @@ export default function LifecycleConfirmDialog({
 
   if (!open) return null;
 
-  const confirmClass =
-    tone === 'danger'
-      ? 'bg-danger text-white hover:bg-danger-hover focus-visible:ring-red-600'
-      : 'bg-accent text-accent-fg hover:bg-accent-hover focus-visible:ring-accent';
+  const confirmClass = tone === 'danger' ? 'btn-danger-solid' : 'btn-primary';
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
@@ -55,9 +52,9 @@ export default function LifecycleConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="lifecycle-dialog-title"
-        className="relative w-full max-w-md rounded-t-2xl bg-surface p-5 shadow-xl outline-none sm:rounded-2xl"
+        className="relative w-full max-w-md rounded-t-3xl enter bg-surface p-5 shadow-2xl outline-none sm:rounded-3xl"
       >
-        <h2 id="lifecycle-dialog-title" className="text-base font-semibold text-gray-900">
+        <h2 id="lifecycle-dialog-title" className="text-xl leading-tight font-bold text-ink">
           {title}
         </h2>
         <div className="mt-2 space-y-2 text-sm text-gray-600">{children}</div>
@@ -65,7 +62,7 @@ export default function LifecycleConfirmDialog({
         {error && (
           <p
             role="alert"
-            className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="mt-3 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
           >
             {error}
           </p>
@@ -76,7 +73,7 @@ export default function LifecycleConfirmDialog({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400 disabled:opacity-60"
+            className="btn btn-md"
           >
             Batal
           </button>
@@ -84,7 +81,7 @@ export default function LifecycleConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy || confirmDisabled}
-            className={`rounded-lg px-4 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${confirmClass}`}
+            className={`btn btn-md ${confirmClass}`}
           >
             {busy ? 'Memproses…' : confirmLabel}
           </button>

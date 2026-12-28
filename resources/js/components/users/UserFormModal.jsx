@@ -264,7 +264,7 @@ export default function UserFormModal({ open, mode, user, currentUserId, onClose
                 checked={isActive === true}
                 disabled={isSelf}
                 onChange={() => setIsActive(true)}
-                className="h-4 w-4 border-gray-300 text-gray-900 focus:ring-gray-900"
+                className="h-4 w-4"
               />
               Aktif
             </label>
@@ -275,7 +275,7 @@ export default function UserFormModal({ open, mode, user, currentUserId, onClose
                 checked={isActive === false}
                 disabled={isSelf}
                 onChange={() => setIsActive(false)}
-                className="h-4 w-4 border-gray-300 text-gray-900 focus:ring-gray-900"
+                className="h-4 w-4"
               />
               Nonaktif
             </label>

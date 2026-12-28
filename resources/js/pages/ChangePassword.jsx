@@ -90,7 +90,7 @@ export default function ChangePassword() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-xl font-semibold tracking-tight">Ubah Kata Sandi</h1>
+        <h1 className="text-[28px] leading-tight font-bold">Ubah Kata Sandi</h1>
         <p className="mt-1 text-sm text-gray-500">
           Kata sandi baru minimal {MIN_LENGTH} karakter dan harus berbeda dari kata sandi saat ini.
         </p>
@@ -99,18 +99,18 @@ export default function ChangePassword() {
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="max-w-md space-y-4 rounded-xl border border-gray-200 bg-surface p-6 shadow-sm"
+        className="panel max-w-md space-y-4 p-6"
       >
         {success && (
           <div
             role="status"
-            className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800"
+            className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800"
           >
             {success}
           </div>
         )}
         {formError && (
-          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+          <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
             {formError}
           </div>
         )}
@@ -157,7 +157,7 @@ export default function ChangePassword() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary w-full"
         >
           {submitting ? 'Menyimpan…' : 'Simpan Kata Sandi'}
         </button>

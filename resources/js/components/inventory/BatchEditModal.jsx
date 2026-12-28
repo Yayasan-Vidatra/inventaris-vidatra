@@ -46,7 +46,7 @@ function checkboxRow(id, checked, onChange, label, disabled = false) {
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+        className="h-4 w-4"
       />
       {label}
     </label>
@@ -215,12 +215,12 @@ export default function BatchEditModal({ open, assets, roomsByLocation, ensureRo
 
       <div className="space-y-4">
         {/* Ruangan */}
-        <div className="rounded-lg border border-gray-200 p-3">
+        <div className="rounded-2xl border border-border p-3.5">
           {checkboxRow('batch-room', enableRoom, setEnableRoom, 'Ruangan')}
           {enableRoom && (
             <div className="mt-2 space-y-1.5">
               {singleLocation === null ? (
-                <p className="rounded-md bg-amber-50 px-2.5 py-2 text-xs text-amber-700">
+                <p className="rounded-2xl bg-amber-50 px-2.5 py-2 text-xs text-amber-700">
                   Aset yang dipilih berasal dari lebih dari satu lokasi. Ruangan tidak dapat
                   diedit massal untuk kombinasi ini — sebuah ruangan hanya berlaku untuk satu
                   lokasi.
@@ -259,7 +259,7 @@ export default function BatchEditModal({ open, assets, roomsByLocation, ensureRo
         </div>
 
         {/* Kondisi */}
-        <div className="rounded-lg border border-gray-200 p-3">
+        <div className="rounded-2xl border border-border p-3.5">
           {checkboxRow('batch-condition', enableCondition, setEnableCondition, 'Kondisi')}
           {enableCondition && (
             <div className="mt-2 space-y-1.5">
@@ -291,7 +291,7 @@ export default function BatchEditModal({ open, assets, roomsByLocation, ensureRo
         </div>
 
         {/* Sumber (Tahap 2) */}
-        <div className="rounded-lg border border-gray-200 p-3">
+        <div className="rounded-2xl border border-border p-3.5">
           {checkboxRow('batch-source', enableSource, setEnableSource, 'Sumber')}
           {enableSource && (
             <div className="mt-2 space-y-1.5">
@@ -324,7 +324,7 @@ export default function BatchEditModal({ open, assets, roomsByLocation, ensureRo
         </div>
 
         {/* Catatan */}
-        <div className="rounded-lg border border-gray-200 p-3">
+        <div className="rounded-2xl border border-border p-3.5">
           {checkboxRow('batch-notes', enableNotes, setEnableNotes, 'Catatan')}
           {enableNotes && (
             <div className="mt-2 space-y-2">
@@ -335,7 +335,7 @@ export default function BatchEditModal({ open, assets, roomsByLocation, ensureRo
                     name="notes-mode"
                     checked={notesMode === 'replace'}
                     onChange={() => setNotesMode('replace')}
-                    className="h-4 w-4 border-gray-300 text-gray-900 focus:ring-gray-900"
+                    className="h-4 w-4"
                   />
                   Ganti catatan
                 </label>
@@ -345,7 +345,7 @@ export default function BatchEditModal({ open, assets, roomsByLocation, ensureRo
                     name="notes-mode"
                     checked={notesMode === 'clear'}
                     onChange={() => setNotesMode('clear')}
-                    className="h-4 w-4 border-gray-300 text-gray-900 focus:ring-gray-900"
+                    className="h-4 w-4"
                   />
                   Kosongkan catatan
                 </label>
@@ -370,7 +370,7 @@ export default function BatchEditModal({ open, assets, roomsByLocation, ensureRo
       </div>
 
       {previewLines.length > 0 && (
-        <div className="rounded-lg bg-gray-50 p-3 text-sm">
+        <div className="rounded-2xl bg-gray-50 p-3 text-sm">
           <p className="font-medium text-gray-800">
             Anda akan mengubah {assets.length} aset.
           </p>

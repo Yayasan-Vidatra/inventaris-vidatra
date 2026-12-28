@@ -7,14 +7,20 @@
  */
 export default function ManualNumberBadge({ className = '' }) {
   return (
-    <span
-      title="Nomor aset diisi manual"
-      className={[
-        'inline-flex items-center whitespace-nowrap rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-300',
-        className,
-      ].join(' ')}
-    >
+    <span title="Nomor aset diisi manual" className={`badge bg-gray-100 text-gray-700 ${className}`}>
       Manual
+    </span>
+  );
+}
+
+/** "Sementara" marker: a provisional number from a room census (`has_temporary_number`). */
+export function TemporaryNumberBadge({ className = '' }) {
+  return (
+    <span
+      title="Nomor sementara dari sensus ruangan, belum nomor tetap"
+      className={`badge bg-red-50 text-red-700 ${className}`}
+    >
+      Sementara
     </span>
   );
 }

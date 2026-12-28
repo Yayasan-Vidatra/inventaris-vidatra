@@ -27,12 +27,12 @@ export const CONDITIONS = [
 /** Every source in the fixed order, zero ones included, from the API's `by_source` rows. */
 export function sourceItems(bySource = []) {
   const counts = Object.fromEntries(bySource.map((r) => [r.value, r.asset_count]));
-  return ASSET_SOURCES.map((s) => ({ label: s.label, value: counts[s.value] ?? 0, color: SOURCE_COLORS[s.value] }));
+  return ASSET_SOURCES.map((s) => ({ key: s.value, label: s.label, value: counts[s.value] ?? 0, color: SOURCE_COLORS[s.value] }));
 }
 
 /** Every condition bucket, zero ones included, from a `{ baik, kurang_baik, rusak_berat, unknown }` map. */
 export function conditionItems(byCondition = {}) {
-  return CONDITIONS.map((c) => ({ label: c.label, value: byCondition[c.value] ?? 0, color: c.color }));
+  return CONDITIONS.map((c) => ({ key: c.value, label: c.label, value: byCondition[c.value] ?? 0, color: c.color }));
 }
 
 /** Location/category rows as bar rows; an inactive one is listed only while it holds assets (D15-5). */

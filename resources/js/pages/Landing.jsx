@@ -1,11 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
-import '@fontsource/plus-jakarta-sans/latin-400.css';
-import '@fontsource/plus-jakarta-sans/latin-500.css';
-import '@fontsource/plus-jakarta-sans/latin-600.css';
-import '@fontsource/plus-jakarta-sans/latin-700.css';
-import '@fontsource/plus-jakarta-sans/latin-800.css';
 
 import logoUrl from '../../images/inventaris-logo-128.png';
 
@@ -15,7 +10,7 @@ import logoUrl from '../../images/inventaris-logo-128.png';
  * Fully static: no API calls and no real inventory data — the asset card in the
  * hero is an illustrative example. Only guests see it; GuestRoute sends a
  * signed-in user straight to /dashboard, as `/` always did before this page.
- * Everything is same-origin (self-hosted font, inline SVG) so the strict CSP in
+ * Everything is same-origin (self-hosted fonts, inline SVG) so the strict CSP in
  * SecurityHeaders needs no change.
  */
 
@@ -148,22 +143,22 @@ function DeskIllustration() {
 
 function ExampleAssetCard() {
   return (
-    <div className="w-full max-w-[440px] overflow-hidden rounded-[20px] border border-gray-200 bg-surface shadow-[0_24px_48px_rgba(17,24,39,0.08)]">
+    <div className="w-full max-w-[440px] overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_24px_48px_-20px_rgb(34_40_58/0.28)]">
       <div className="h-[200px] bg-[#EEF2F7]">
         <DeskIllustration />
       </div>
       <div className="flex flex-col gap-4 p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="font-mono text-sm text-gray-600">01.02.001.0003.2016</span>
+            <span className="font-mono text-sm text-muted">01.02.001.0003.2016</span>
             <span className="text-[22px] font-extrabold">MEJA</span>
-            <span className="text-sm text-gray-600">Ruangan Pendidikan · YAYASAN</span>
+            <span className="text-sm text-muted">Ruangan Pendidikan · YAYASAN</span>
           </div>
           <QrPattern className="h-[72px] w-[72px] shrink-0" />
         </div>
         <div className="flex flex-wrap gap-2">
-          <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-[13px] font-bold text-emerald-800">Kondisi: Baik</span>
-          <span className="rounded-full bg-indigo-100 px-3 py-1.5 text-[13px] font-bold text-[#1E3A8A] dark:text-indigo-800">Sumber: Yayasan</span>
+          <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-[13px] font-bold text-emerald-700">Kondisi: Baik</span>
+          <span className="rounded-full bg-chip px-3 py-1.5 text-[13px] font-bold text-chip-fg">Sumber: Yayasan</span>
           <span className="rounded-full bg-gray-100 px-3 py-1.5 text-[13px] font-bold text-gray-700">3 foto</span>
         </div>
       </div>
@@ -171,10 +166,8 @@ function ExampleAssetCard() {
   );
 }
 
-const navLink =
-  'hidden rounded-lg px-3.5 py-3 sm:inline-block text-[15px] font-semibold text-gray-700 hover:text-[#1E3A8A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:hover:text-accent dark:focus-visible:outline-accent';
-const primaryButton =
-  'inline-flex items-center justify-center rounded-xl bg-[#1E3A8A] px-7 py-4 text-base font-bold text-white hover:bg-[#172554] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:bg-accent dark:text-accent-fg dark:hover:bg-accent-hover dark:focus-visible:outline-accent';
+const navLink = 'option hidden px-3.5 py-3 text-[15px] font-semibold text-gray-700 sm:inline-block';
+const bigButton = 'btn min-h-[52px] px-7 text-base';
 
 export default function Landing() {
   useEffect(() => {
@@ -186,14 +179,14 @@ export default function Landing() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] dark:bg-page font-['Plus_Jakarta_Sans',ui-sans-serif,system-ui,sans-serif] text-gray-900">
-      <header className="border-b border-gray-200 bg-surface">
+    <div className="min-h-screen bg-page text-gray-900">
+      <header>
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-[18px]">
           <div className="flex items-center gap-3">
             <img src={logoUrl} alt="Logo Yayasan Vidatra" width="40" height="40" className="h-10 w-10 shrink-0" />
             <div className="flex flex-col">
-              <span className="text-lg font-extrabold tracking-tight">Inventaris Vidatra</span>
-              <span className="text-[13px] text-gray-600">Yayasan Vidatra</span>
+              <span className="font-display text-lg leading-tight font-bold">Inventaris Vidatra</span>
+              <span className="text-[13px] text-muted">Yayasan Vidatra</span>
             </div>
           </div>
           <nav aria-label="Navigasi utama" className="flex flex-wrap items-center gap-2">
@@ -208,7 +201,7 @@ export default function Landing() {
             </a>
             <Link
               to="/login"
-              className="rounded-[10px] bg-[#1E3A8A] px-[22px] py-3 text-[15px] font-bold text-white hover:bg-[#172554] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:bg-accent dark:text-accent-fg dark:hover:bg-accent-hover dark:focus-visible:outline-accent"
+              className="btn btn-primary px-5"
             >
               Masuk
             </Link>
@@ -217,26 +210,26 @@ export default function Landing() {
       </header>
 
       <main>
-        <section className="bg-surface">
+        <section>
           <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-14 px-6 pt-16 pb-20 sm:pt-20 sm:pb-24">
             <div className="flex min-w-0 flex-[1_1_460px] flex-col gap-6">
-              <span className="self-start rounded-full bg-indigo-50 px-3.5 py-2 text-sm font-bold text-[#1E3A8A] dark:text-indigo-800">
+              <span className="self-start rounded-full bg-chip px-3.5 py-2 text-sm font-bold text-chip-fg">
                 Sistem Inventaris Yayasan Vidatra
               </span>
-              <h1 className="text-4xl leading-[1.08] font-extrabold tracking-[-0.03em] sm:text-[54px]">
+              <h1 className="text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-[54px]">
                 Semua aset yayasan, tercatat rapi di satu tempat.
               </h1>
-              <p className="max-w-[560px] text-lg leading-relaxed text-gray-600 sm:text-[19px]">
+              <p className="max-w-[560px] text-lg leading-relaxed text-muted sm:text-[19px]">
                 Catat, cari, dan pantau aset setiap unit — lengkap dengan label QR, foto barang, sumber dana, dan laporan
                 yang siap diunduh.
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
-                <Link to="/login" className={primaryButton}>
+                <Link to="/login" className={`${bigButton} btn-primary`}>
                   Masuk ke Aplikasi
                 </Link>
                 <a
                   href="#cara"
-                  className="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-surface px-7 py-4 text-base font-bold text-gray-900 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:focus-visible:outline-accent"
+                  className={bigButton}
                 >
                   Lihat Cara Kerja
                 </a>
@@ -251,16 +244,16 @@ export default function Landing() {
         <section id="fitur" className="mx-auto flex max-w-[1200px] scroll-mt-6 flex-col gap-12 px-6 pt-24 pb-10">
           <div className="flex max-w-[640px] flex-col gap-3">
             <h2 className="text-3xl font-extrabold tracking-tight sm:text-[38px]">Yang bisa dilakukan</h2>
-            <p className="text-lg leading-relaxed text-gray-600">
+            <p className="text-lg leading-relaxed text-muted">
               Dirancang untuk pengelola aset di yayasan dan setiap unit, tanpa perlu keahlian teknis.
             </p>
           </div>
           <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((f) => (
-              <li key={f.title} className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-surface p-7">
-                <LineIcon className="h-7 w-7 text-[#1E3A8A] dark:text-accent">{f.icon}</LineIcon>
+              <li key={f.title} className="panel flex flex-col gap-3 p-7">
+                <LineIcon className="h-7 w-7 text-accent">{f.icon}</LineIcon>
                 <h3 className="text-xl font-bold">{f.title}</h3>
-                <p className="text-base leading-relaxed text-gray-600">{f.text}</p>
+                <p className="text-base leading-relaxed text-muted">{f.text}</p>
               </li>
             ))}
           </ul>
@@ -270,16 +263,16 @@ export default function Landing() {
           <h2 className="text-3xl font-extrabold tracking-tight sm:text-[38px]">Cara kerjanya</h2>
           <ol className="grid grid-cols-1 gap-8 md:grid-cols-3">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="flex flex-col gap-3 border-t-[3px] border-[#1E3A8A] pt-6 dark:border-accent">
-                <span className="text-[15px] font-extrabold text-[#1E3A8A] dark:text-accent">Langkah {i + 1}</span>
+              <li key={s.title} className="flex flex-col gap-3 border-t-[3px] border-accent pt-6">
+                <span className="text-[15px] font-extrabold text-accent">Langkah {i + 1}</span>
                 <h3 className="text-[22px] font-bold">{s.title}</h3>
-                <p className="text-base leading-relaxed text-gray-600">{s.text}</p>
+                <p className="text-base leading-relaxed text-muted">{s.text}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        <section id="bantuan" className="scroll-mt-6 bg-[#1E3A8A]">
+        <section id="bantuan" className="scroll-mt-6 bg-nav">
           <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-6 px-6 py-[72px]">
             <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-2.5">
               <h2 className="text-[32px] font-extrabold text-white">Sudah punya akun?</h2>
@@ -289,7 +282,7 @@ export default function Landing() {
             </div>
             <Link
               to="/login"
-              className="inline-flex items-center justify-center rounded-xl bg-white px-8 py-4 text-base font-bold text-[#1E3A8A] hover:bg-[#EEF2FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="btn min-h-[52px] border-white bg-white px-7 text-base text-[#1f3fa6] hover:bg-[#e8eeff]"
             >
               Masuk ke Aplikasi
             </Link>
@@ -297,7 +290,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-3 px-6 pt-8 pb-[72px] text-sm text-gray-600">
+      <footer className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-3 px-6 pt-8 pb-[72px] text-sm text-muted">
         <span>© Yayasan Vidatra</span>
         <span>inventaris.vidatra.sch.id</span>
       </footer>

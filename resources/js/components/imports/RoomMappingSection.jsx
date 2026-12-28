@@ -111,7 +111,7 @@ function RoomMappingGroupCard({ group, locationName, batchId, availableRooms, on
   };
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-surface px-4 py-3">
+    <div className="rounded-2xl border border-border bg-surface px-4 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <div>
           <p className="text-xs text-gray-500">{locationName}</p>
@@ -125,7 +125,7 @@ function RoomMappingGroupCard({ group, locationName, batchId, availableRooms, on
           value={selectedRoomId}
           onChange={(e) => setSelectedRoomId(e.target.value)}
           disabled={applyBusy}
-          className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 disabled:bg-gray-50"
+          className="field field-sm"
         >
           <option value="">Pilih ruangan existing…</option>
           {availableRooms.map((r) => (
@@ -139,7 +139,7 @@ function RoomMappingGroupCard({ group, locationName, batchId, availableRooms, on
             type="button"
             onClick={() => setCreatingRoom((v) => !v)}
             disabled={applyBusy}
-            className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:border-gray-400 disabled:opacity-60"
+            className="btn btn-sm"
           >
             {creatingRoom ? 'Batal' : '+ Tambah Ruangan'}
           </button>
@@ -147,7 +147,7 @@ function RoomMappingGroupCard({ group, locationName, batchId, availableRooms, on
       </div>
 
       {canManageRooms && creatingRoom && (
-        <div className="mt-3 space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
+        <div className="mt-3 space-y-2 rounded-2xl border border-gray-200 bg-gray-50 p-3">
           <div className="flex flex-wrap gap-2">
             <input
               type="text"
@@ -155,7 +155,7 @@ function RoomMappingGroupCard({ group, locationName, batchId, availableRooms, on
               value={newRoomName}
               onChange={(e) => setNewRoomName(e.target.value)}
               disabled={createBusy}
-              className="min-w-[10rem] flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+              className="field field-sm min-w-[10rem] flex-1"
             />
             <input
               type="text"
@@ -163,13 +163,13 @@ function RoomMappingGroupCard({ group, locationName, batchId, availableRooms, on
               value={newRoomPic}
               onChange={(e) => setNewRoomPic(e.target.value)}
               disabled={createBusy}
-              className="min-w-[8rem] flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+              className="field field-sm min-w-[8rem] flex-1"
             />
             <button
               type="button"
               onClick={handleCreateRoom}
               disabled={createBusy}
-              className="rounded-lg bg-accent px-3.5 py-1.5 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn btn-sm btn-primary"
             >
               {createBusy ? 'Menyimpan…' : 'Buat Ruangan'}
             </button>
@@ -218,7 +218,7 @@ function RoomMappingGroupCard({ group, locationName, batchId, availableRooms, on
           type="button"
           onClick={handleApply}
           disabled={!selectedRoomId || applyBusy}
-          className="rounded-lg bg-accent px-3.5 py-1.5 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-sm btn-primary"
         >
           {applyBusy ? 'Menerapkan…' : 'Terapkan'}
         </button>
@@ -230,7 +230,7 @@ function RoomMappingGroupCard({ group, locationName, batchId, availableRooms, on
 /** Feedback for one group resolved in this batch — built by Imports.jsx from the actual resolve response. */
 function ResolvedNotice({ notice, locationName }) {
   return (
-    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm">
+    <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm">
       <p className="text-gray-500">{locationName}</p>
       <p className="mt-0.5 text-gray-900">
         &quot;{notice.rawValue}&quot; → <span className="font-medium">{notice.roomName}</span>
@@ -290,7 +290,7 @@ export default function RoomMappingSection({
 
   if (phase === 'loading') {
     return (
-      <div className="rounded-xl border border-gray-200 bg-surface p-4 text-sm text-gray-400">
+      <div className="panel p-4 text-sm text-gray-400">
         Memuat pemetaan ruangan…
       </div>
     );
@@ -298,7 +298,7 @@ export default function RoomMappingSection({
 
   if (phase === 'error' && groups.length === 0) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
         {error}
         <button type="button" onClick={onRetry} className="ml-2 font-medium underline">
           Coba lagi
@@ -312,8 +312,8 @@ export default function RoomMappingSection({
   }
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-surface p-4 sm:p-5">
-      <h2 className="text-sm font-semibold text-gray-800">Pemetaan Ruangan</h2>
+    <section className="panel p-4 sm:p-5">
+      <h2 className="text-lg leading-tight font-bold text-ink">Pemetaan Ruangan</h2>
       <p className="mt-0.5 text-xs text-gray-500">
         {groups.length > 0
           ? 'Nilai ruangan berikut belum dikenali. Aset tetap bisa dipromosikan tanpa dipetakan (ruangan tetap kosong), atau petakan dulu ke ruangan yang sesuai.'
@@ -321,7 +321,7 @@ export default function RoomMappingSection({
       </p>
 
       {error && (
-        <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p className="mt-3 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
           <button type="button" onClick={onRetry} className="ml-2 font-medium underline">
             Coba lagi

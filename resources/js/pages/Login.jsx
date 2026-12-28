@@ -74,19 +74,19 @@ export default function Login() {
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
           <img src={logoUrl} alt="Logo Yayasan Vidatra" width="64" height="64" className="mx-auto mb-3 h-16 w-16" />
-          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Inventaris Vidatra</h1>
+          <h1 className="text-[28px] leading-tight font-bold text-ink">Inventaris Vidatra</h1>
           <p className="mt-1 text-sm text-gray-500">Masuk untuk melanjutkan</p>
         </div>
 
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="space-y-4 rounded-xl border border-gray-200 bg-surface p-6 shadow-sm"
+          className="panel space-y-4 p-6"
         >
           {formError && (
             <div
               role="alert"
-              className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+              className="rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
             >
               {formError}
             </div>
@@ -104,7 +104,7 @@ export default function Login() {
               onChange={(e) => setEmail(e.target.value)}
               disabled={submitting}
               autoFocus
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 disabled:bg-gray-50"
+              className="field w-full"
             />
             {fieldErrors.email && <p className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>}
           </div>
@@ -119,7 +119,7 @@ export default function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={submitting}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 disabled:bg-gray-50"
+              className="field w-full"
             />
             {fieldErrors.password && (
               <p className="mt-1 text-xs text-red-600">{fieldErrors.password}</p>
@@ -129,13 +129,13 @@ export default function Login() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn btn-primary w-full"
           >
             {submitting ? 'Memproses…' : 'Masuk'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-gray-400">
+        <p className="mt-6 text-center text-xs text-muted">
           Sistem Inventaris Yayasan Vidatra
         </p>
       </div>
