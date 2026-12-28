@@ -135,7 +135,7 @@ Termasuk landing page, login, dan semua halaman setelah login.
 - Dibuat di server (dompdf) dari **filter yang sama** dengan yang sedang dipilih
   (kirim sebagai query string, validasi ulang di server, cek izin `assets.report`).
 - A4 potret, **selalu mode terang**, tanpa tombol mode, tanpa kontrol filter.
-- Kepala: "Laporan Inventaris", nama yayasan + domain, tanggal & jam cetak (WIB), nama
+- Kepala: "Laporan Inventaris", nama yayasan + domain, tanggal & jam cetak (WITA), nama
   pengguna yang mencetak.
 - Kotak keterangan filter tepat di bawah kepala, contoh:
   "**Data dalam laporan ini berdasarkan filter:** Lokasi: YAYASAN · Status: Aktif.

@@ -100,7 +100,7 @@ class ReportPdfTest extends TestCase
 
     /* ------------------------------------------------------------------ the download */
 
-    public function test_returns_a_pdf_download_named_with_the_wib_print_time(): void
+    public function test_returns_a_pdf_download_named_with_the_wita_print_time(): void
     {
         $this->seedReport();
         CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-10-21 02:30:00', 'UTC'));
@@ -110,11 +110,11 @@ class ReportPdfTest extends TestCase
 
         $response->assertHeader('Content-Type', 'application/pdf');
         $this->assertSame(
-            'attachment; filename=laporan-inventaris-20261021-0930.pdf',
+            'attachment; filename=laporan-inventaris-20261021-1030.pdf',
             $response->headers->get('Content-Disposition'),
         );
         $this->assertStringStartsWith('%PDF-', $response->getContent());
-        $this->assertSame('21 Oktober 2026, 09.30 WIB', $this->viewData['printedAt']);
+        $this->assertSame('21 Oktober 2026, 10.30 WITA', $this->viewData['printedAt']);
     }
 
     public function test_every_role_with_the_report_ability_can_download(): void

@@ -29,7 +29,8 @@ use Carbon\CarbonImmutable;
  */
 class ReportPdfService
 {
-    public const TIMEZONE = 'Asia/Jakarta';
+    /** Bontang (WITA), where the foundation works — not the server's own time zone. */
+    public const TIMEZONE = 'Asia/Makassar';
 
     public const FOOTER = 'Laporan Inventaris — Yayasan Vidatra';
 
@@ -135,7 +136,7 @@ class ReportPdfService
         }
 
         return [
-            'printedAt' => $printedAt->locale('id')->translatedFormat('j F Y, H.i').' WIB',
+            'printedAt' => $printedAt->locale('id')->translatedFormat('j F Y, H.i').' WITA',
             'printedBy' => $request->user()->name,
             'domain' => parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'inventaris.vidatra.sch.id',
             'caption' => $this->filterCaption($request),

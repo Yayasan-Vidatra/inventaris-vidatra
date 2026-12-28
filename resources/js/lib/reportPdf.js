@@ -6,7 +6,7 @@ import { downloadBlob } from './labels';
  * query string (the server validates it again and prints it as a caption). Binary
  * response, so a raw fetch like lib/labels.js instead of the JSON `api` wrapper.
  * The file name comes from the server's Content-Disposition
- * (`laporan-inventaris-YYYYMMDD-HHmm.pdf`, WIB print time).
+ * (`laporan-inventaris-YYYYMMDD-HHmm.pdf`, WITA print time).
  */
 export async function downloadReportPdf(query) {
   let response;
