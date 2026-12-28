@@ -689,6 +689,8 @@ export default function AssetDetail() {
                     onReverted={(reverted) => {
                         const updated = reverted.find((a) => a.id === asset.id);
                         if (updated) setAsset(updated);
+                        // the message of the change that was just undone is no longer true
+                        setFlash('');
                     }}
                 />
             </div>

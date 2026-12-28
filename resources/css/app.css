@@ -630,7 +630,10 @@ html {
         background: radial-gradient(circle at 0 100%, transparent 17.5px, var(--color-page) 18px);
     }
     .tab-line {
-        transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.55, 1);
+        /* a real width, not scaleX() of a 1px box: that box is rounded at 125% display scaling */
+        transition:
+            transform 0.5s cubic-bezier(0.34, 1.4, 0.55, 1),
+            width 0.5s cubic-bezier(0.34, 1.4, 0.55, 1);
     }
     .grow-bar {
         transition:

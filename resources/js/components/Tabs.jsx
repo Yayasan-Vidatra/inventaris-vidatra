@@ -62,8 +62,8 @@ export default function Tabs({ tabs, active, onChange, label }) {
                 {line && (
                     <span
                         aria-hidden="true"
-                        className="tab-line absolute bottom-0 left-0 h-[3px] w-px origin-left rounded-full bg-accent"
-                        style={{ transform: `translateX(${line.left}px) scaleX(${line.width})` }}
+                        className="tab-line absolute bottom-0 left-0 h-[3px] rounded-full bg-accent"
+                        style={{ width: line.width, transform: `translateX(${line.left}px)` }}
                     />
                 )}
             </div>
